@@ -1,0 +1,324 @@
+{% extends 'base.html' %}
+
+{% block title %}Buyurtma tafsilotlari{% endblock %}
+
+{% block content %}
+<style>
+    body { background-color: #f6f6f9; margin: 0; padding: 0; }
+    .detail-container { max-width: 480px; margin: 0 auto; padding: 12px 8px 130px 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    
+    /* Yuqori navigatsiya header */
+    .detail-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 4px; }
+    .back-btn-box { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #2c3e50; text-decoration: none; font-size: 16px; font-weight: bold; }
+    .back-btn-box:active { background-color: #edf2f7; }
+    .detail-header-title { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0; }
+
+    /* Bloklar uchun oq karta */
+    .detail-card { background-color: #ffffff; border-radius: 20px; padding: 18px 16px; border: 1px solid #eef2f5; box-shadow: 0 4px 12px rgba(0,0,0,0.01); margin-bottom: 14px; }
+    .detail-section-title { font-size: 14px; font-weight: 700; color: #2c3e50; margin-bottom: 12px; border-bottom: 1px solid #f8fafc; padding-bottom: 8px; }
+
+    /* Buyurtma status paneli */
+    .status-banner { display: flex; justify-content: space-between; align-items: center; }
+    .status-text-bold { font-size: 15px; font-weight: 700; }
+    .status-delivered { color: #2ecc71; }
+    .status-shipped { color: #3498db; }
+    .status-pending { color: #f39c12; }
+    .status-cancelled { color: #e74c3c; }
+
+    /* TOVARLAR QATORI */
+    .detail-item-link { text-decoration: none !important; color: inherit !important; display: block; }
+    .detail-item-row { display: flex; gap: 12px; align-items: center; padding: 12px 6px; border-bottom: 1px solid #f8fafc; border-radius: 10px; transition: background-color 0.1s ease; }
+    .detail-item-link:hover .detail-item-row { background-color: #f8fafc; }
+    
+    .detail-img-box { width: 55px; height: 55px; background-color: #f8fafc; border: 1px solid #edf2f7; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .detail-meta-info { flex: 1; min-width: 0; }
+    .detail-item-title { font-size: 13px; font-weight: 500; color: #4a5568; margin: 0 0 2px 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+    .detail-item-qty { font-size: 12px; color: #a0aec0; }
+    .detail-item-price { font-size: 14px; font-weight: 700; color: #111111; text-align: right; }
+
+    /* Sotuvda yo'q kichik yozuv uslubi */
+    .out-of-stock-label { color: #e53e3e; font-weight: 500; }
+
+    /* Manzil va ma'lumotlar matni */
+    .info-line-txt { font-size: 13px; color: #4a5568; margin: 0 0 8px 0; line-height: 1.4; }
+    .info-line-txt strong { color: #2c3e50; font-weight: 600; }
+    .info-line-txt:last-child { margin-bottom: 0; }
+
+    /* Chek jami summasi */
+    .summary-flex-row { display: flex; justify-content: space-between; font-size: 14px; color: #4a5568; margin-bottom: 8px; }
+    .summary-flex-row:last-child { margin-bottom: 0; padding-top: 10px; border-top: 1px solid #f1f4f8; font-weight: 700; color: #111111; font-size: 16px; }
+
+    /* Sharh yozish tugmasi */
+    .btn-write-review { display: block; text-align: center; background-color: #f8fafc; color: #3498db; border: 1px solid #e2e8f0; padding: 10px; border-radius: 12px; font-size: 13px; font-weight: 600; text-decoration: none; margin-top: 10px; }
+
+    /* PASTDAGI AMALLAR PANELI (STICKY BOTTOM) */
+    .bulk-actions-footer {
+    position: fixed;
+    bottom: 0; /* 60px o'rniga 0 qilindi */
+    left: 50%;
+    transform: translateX(-50%);
+    width: 100%;
+    max-width: 480px;
+    background-color: #ffffff;
+    padding: 14px 16px 20px 16px;
+    border-top: 1px solid #edf2f7;
+    box-shadow: 0 -4px 16px rgba(0,0,0,0.05);
+    display: flex;
+    gap: 12px;
+    border-radius: 20px 20px 0 0;
+    z-index: 999;
+    box-sizing: border-box;
+}
+
+    .btn-action-submit { flex: 1; padding: 13px; border-radius: 12px; font-size: 14px; font-weight: 700; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.15s; }
+    .btn-action-submit:active { opacity: 0.9; }
+    .btn-accept-color { background-color: #7000ff; color: white; box-shadow: 0 4px 12px rgba(112, 0, 255, 0.2); }
+    .btn-buyer-accept-color { background: linear-gradient(135deg, #2c3e50, #2ecc71); color: white; box-shadow: 0 4px 12px rgba(46, 204, 113, 0.2); }
+    .btn-cancel-color { background-color: #fff5f5; color: #e53e3e; border: 1px solid #fed7d7; }
+
+    /* UZUM MARKET USLUBIDAGI BOTTOM SHEET */
+    .uzum-backdrop { position: fixed; inset: 0; background: rgba(17, 17, 17, 0.45); backdrop-filter: blur(2px); opacity: 0; visibility: hidden; transition: opacity 0.25s ease; z-index: 10000; }
+    .uzum-backdrop.open { opacity: 1; visibility: visible; }
+    .uzum-sheet { position: fixed; bottom: 0; left: 50%; transform: translate(-50%, 100%); width: 100%; max-width: 480px; background: #ffffff; border-radius: 24px 24px 0 0; padding: 12px 20px 28px 20px; box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.15); transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1); z-index: 10001; }
+    .uzum-sheet.open { transform: translate(-50%, 0); }
+    .sheet-drag-handle { width: 40px; height: 4px; background: #e2e8f0; border-radius: 4px; margin: 0 auto 16px auto; }
+    .sheet-icon-circle { width: 52px; height: 52px; border-radius: 16px; display: flex; align-items: center; justify-content: center; font-size: 24px; margin-bottom: 14px; }
+    .sheet-title { font-size: 18px; font-weight: 800; color: #1f1f1f; margin-bottom: 8px; }
+    .sheet-desc { font-size: 14px; color: #64748b; line-height: 1.45; margin-bottom: 22px; }
+    .sheet-btn-confirm { width: 100%; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 700; border: none; cursor: pointer; color: #ffffff; margin-bottom: 10px; }
+    .sheet-btn-close { width: 100%; padding: 13px; border-radius: 14px; font-size: 14px; font-weight: 600; border: none; background: #f1f5f9; color: #475569; cursor: pointer; }
+</style>
+
+<div class="detail-container">
+
+    <!-- NAVIGATSIYA HEADER -->
+<div class="detail-header">
+    {% with back_tab=shop_order.status %}
+        <a href="{% if is_seller %}{% url 'seller_order' %}{% else %}{% url 'buyer_order' %}{% endif %}?tab={% if back_tab == 'delivered' or back_tab == 'cancelled' %}completed{% else %}{{ back_tab }}{% endif %}" class="back-btn-box">❮</a>
+    {% endwith %}
+    <h3 class="detail-header-title">Buyurtma tafsiloti</h3>
+</div>
+
+
+    <!-- 1. STATUS BANNERI -->
+    <div class="detail-card">
+        <div class="status-banner">
+            <div>
+                <span style="font-size: 12px; color: #718096; display: block; margin-bottom: 2px;">Buyurtma holati:</span>
+                <span class="status-text-bold 
+                    {% if shop_order.status == 'pending' %}status-pending
+                    {% elif shop_order.status == 'shipped' %}status-shipped
+                    {% elif shop_order.status == 'delivered' %}status-delivered
+                    {% else %}status-cancelled{% endif %}">
+                    {% if shop_order.status == 'pending' %}Kutilmoqda
+                    {% elif shop_order.status == 'shipped' %}Yo'lda
+                    {% elif shop_order.status == 'delivered' %}Topshirildi
+                    {% else %}Bekor qilindi{% endif %}
+                </span>
+            </div>
+            <span style="font-size: 24px;">
+                {% if shop_order.status == 'pending' %}⏳
+                {% elif shop_order.status == 'shipped' %}🚚
+                {% elif shop_order.status == 'delivered' %}✅
+                {% else %}❌{% endif %}
+            </span>
+        </div>
+    </div>
+
+    <!-- 2. MAHSULOTLAR RO'YXATI -->
+    <div class="detail-card">
+        <div class="detail-section-title">Buyurtma tarkibi ({{ shop_order.shop.name }})</div>
+        {% for item in order_items %}
+            {% if item.product and item.product.is_available %}
+                <a href="{% url 'product_detail' item.product.slug %}" class="detail-item-link">
+                    <div class="detail-item-row">
+                        <div class="detail-img-box">
+                            {% if item.product.image %}
+                                <img src="{{ item.product.image }}" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ item.product_name }}">
+                            {% else %}
+                                <span style="font-size: 22px;">📦</span>
+                            {% endif %}
+                        </div>
+                        <div class="detail-meta-info">
+                            <h4 class="detail-item-title">{{ item.product_name }}</h4>
+                            <span class="detail-item-qty">{{ item.quantity }} dona × <span class="format-detail-price-js">{{ item.price|floatformat:0 }}</span></span>
+                        </div>
+                        <div class="detail-item-price format-detail-price-js">{{ item.subtotal|floatformat:0 }} so'm</div>
+                    </div>
+                </a>
+            {% else %}
+                <div class="detail-item-row" style="opacity: 0.8;">
+                    <div class="detail-img-box">
+                        {% if item.product and item.product.image %}
+                            <img src="{{ item.product.image }}" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ item.product_name }}">
+                        {% else %}
+                            <span style="font-size: 22px;">📦</span>
+                        {% endif %}
+                    </div>
+                    <div class="detail-meta-info">
+                        <h4 class="detail-item-title">
+                            {{ item.product_name }} <small class="out-of-stock-label">(sotuvda yo'q)</small>
+                        </h4>
+                        <span class="detail-item-qty">{{ item.quantity }} dona × <span class="format-detail-price-js">{{ item.price|floatformat:0 }}</span></span>
+                    </div>
+                    <div class="detail-item-price format-detail-price-js">{{ item.subtotal|floatformat:0 }} so'm</div>
+                </div>
+            {% endif %}
+        {% endfor %}
+    </div>
+
+    <!-- 3. YETKAZIB BERISH MA'LUMOTLARI -->
+    <div class="detail-card">
+        <div class="detail-section-title">Qabul qiluvchi ma'lumotlari</div>
+        <p class="info-line-txt"><strong>F.I.O:</strong> {{ shop_order.main_order.first_name }} {{ shop_order.main_order.last_name }}</p>
+        <p class="info-line-txt"><strong>Telefon:</strong> {{ shop_order.main_order.phone }}</p>
+        <p class="info-line-txt"><strong>Manzil:</strong> {{ shop_order.main_order.address }}</p>
+        <p class="info-line-txt"><strong>Sana:</strong> {{ shop_order.main_order.created_at|date:"d.m.Y H:i" }}</p>
+        {% if shop_order.shipped_at %}
+            <p class="info-line-txt"><strong>Yuborilgan vaqt:</strong> {{ shop_order.shipped_at|date:"d.m.Y H:i" }}</p>
+        {% endif %}
+    </div>
+
+    <!-- 4. JAMI SUMMA -->
+    <div class="detail-card">
+        <div class="summary-flex-row">
+            <span>Tovarlar summasi</span>
+            <span class="format-detail-price-js">{{ shop_order.total_price|floatformat:0 }} so'm</span>
+        </div>
+        <div class="summary-flex-row">
+            <span>Yetkazib berish</span>
+            <span style="color: #2ecc71; font-weight: 600;">Bepul</span>
+        </div>
+        <div class="summary-flex-row">
+            <span>Jami to'lov summasi:</span>
+            <span class="format-detail-price-js" style="color: #e74c3c;">{{ shop_order.total_price|floatformat:0 }} so'm</span>
+        </div>
+        
+        {% if shop_order.status == 'delivered' and not is_seller %}
+            <a href="{% url 'user_reviews' %}" class="btn-write-review">⭐ Mahsulotlarga sharh yozish</a>
+        {% endif %}
+    </div>
+
+    <!-- 5. AMALLAR PANELI: SOTUVCHI UCHUN -->
+    {% if is_seller %}
+        {% if shop_order.status == 'pending' or can_seller_cancel %}
+            <form method="post" action="{% url 'seller_order' %}" id="sellerDetailForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" id="sellerDetailAction" value="">
+                <input type="hidden" name="order_ids" value="{{ shop_order.id }}">
+                <input type="hidden" name="tab" value="{{ shop_order.status }}">
+
+                <div class="bulk-actions-footer">
+                    {% if shop_order.status == 'pending' or can_seller_cancel %}
+                        <button type="button" class="btn-action-submit btn-cancel-color" onclick="openDetailSheet('cancel', 'seller')">
+                            Bekor qilish
+                        </button>
+                    {% endif %}
+                    {% if shop_order.status == 'pending' %}
+                        <button type="button" class="btn-action-submit btn-accept-color" onclick="openDetailSheet('accept', 'seller')">
+                            Yuborish
+                        </button>
+                    {% endif %}
+                </div>
+            </form>
+        {% endif %}
+
+    <!-- 6. AMALLAR PANELI: XARIDOR UCHUN -->
+    {% else %}
+        {% if shop_order.status == 'shipped' %}
+            <form method="post" action="{% url 'buyer_order' %}" id="buyerDetailForm">
+                {% csrf_token %}
+                <input type="hidden" name="action" id="buyerDetailAction" value="">
+                <input type="hidden" name="shop_order_ids" value="{{ shop_order.id }}">
+
+                <div class="bulk-actions-footer">
+                    <button type="button" class="btn-action-submit btn-cancel-color" onclick="openDetailSheet('cancel', 'buyer')">
+                        Bekor qilish
+                    </button>
+                    <button type="button" class="btn-action-submit btn-buyer-accept-color" onclick="openDetailSheet('accept', 'buyer')">
+                        Qabul qildim
+                    </button>
+                </div>
+            </form>
+        {% endif %}
+    {% endif %}
+
+</div>
+
+<!-- UZUM MARKET USLUBIDAGI TASDIQLASH OYNASI (BOTTOM SHEET) -->
+<div class="uzum-backdrop" id="detailBackdrop" onclick="closeDetailSheet()"></div>
+<div class="uzum-sheet" id="detailSheet">
+    <div class="sheet-drag-handle"></div>
+    <div class="sheet-icon-circle" id="dSheetIcon">🚚</div>
+    <div class="sheet-title" id="dSheetTitle">Tasdiqlash</div>
+    <div class="sheet-desc" id="dSheetDesc"></div>
+    <button type="button" id="dSheetConfirmBtn" class="sheet-btn-confirm" onclick="submitDetailSheet()">Tasdiqlash</button>
+    <button type="button" class="sheet-btn-close" onclick="closeDetailSheet()">Ortga qaytish</button>
+</div>
+
+<script>
+    let currentRole = '';
+    let currentAction = '';
+
+    function openDetailSheet(action, role) {
+        currentAction = action;
+        currentRole = role;
+
+        const icon = document.getElementById('dSheetIcon');
+        const title = document.getElementById('dSheetTitle');
+        const desc = document.getElementById('dSheetDesc');
+        const btn = document.getElementById('dSheetConfirmBtn');
+
+        if (role === 'seller' && action === 'accept') {
+            icon.innerText = '🚚';
+            icon.style.backgroundColor = '#f3e8ff';
+            title.innerText = "Buyurtmani yuborasizmi?";
+            desc.innerText = "Buyurtma «Yuborilgan» holatiga o'tadi va xaridorga bildirishnoma yuboriladi.";
+            btn.style.backgroundColor = '#7000ff';
+            btn.innerText = 'Ha, yuborish';
+        } else if (role === 'buyer' && action === 'accept') {
+            icon.innerText = '✅';
+            icon.style.backgroundColor = '#dcfce7';
+            title.innerText = "Buyurtmani qabul qildingizmi?";
+            desc.innerText = "Buyurtma yakunlanadi va to'lov sotuvchi hisobiga o'tkaziladi.";
+            btn.style.backgroundColor = '#16a34a';
+            btn.innerText = 'Ha, qabul qildim';
+        } else {
+            icon.innerText = '⚠️';
+            icon.style.backgroundColor = '#fee2e2';
+            title.innerText = "Buyurtmani bekor qilasizmi?";
+            desc.innerText = "Buyurtma bekor qilinadi, mahsulotlar omborga qaytariladi va to'langan summa xaridor balansiga qaytariladi.";
+            btn.style.backgroundColor = '#e53e3e';
+            btn.innerText = 'Ha, bekor qilish';
+        }
+
+        document.getElementById('detailBackdrop').classList.add('open');
+        document.getElementById('detailSheet').classList.add('open');
+    }
+
+    function closeDetailSheet() {
+        document.getElementById('detailBackdrop').classList.remove('open');
+        document.getElementById('detailSheet').classList.remove('open');
+    }
+
+    function submitDetailSheet() {
+        if (currentRole === 'seller') {
+            document.getElementById('sellerDetailAction').value = currentAction;
+            document.getElementById('sellerDetailForm').submit();
+        } else {
+            document.getElementById('buyerDetailAction').value = currentAction;
+            document.getElementById('buyerDetailForm').submit();
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.format-detail-price-js').forEach(el => {
+            let num = el.innerText.replace(/[^0-9]/g, '');
+            if (num) {
+                el.innerText = num.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+            }
+        });
+    });
+</script>
+{% endblock %}
+

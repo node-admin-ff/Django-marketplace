@@ -1,0 +1,117 @@
+{% extends 'base.html' %}
+
+{% block title %}Do‘kon yaratish{% endblock %}
+
+{% block content %}
+<style>
+    .form-container {
+        max-width: 420px;
+        margin: 30px auto;
+        background-color: #ffffff;
+        border-radius: 24px;
+        padding: 35px 24px;
+        border: 1px solid #eef2f5;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+    }
+    .form-title {
+        color: #2c3e50;
+        font-size: 20px;
+        font-weight: 700;
+        text-align: center;
+        margin-bottom: 8px;
+    }
+    .form-subtitle {
+        color: #718096;
+        font-size: 13px;
+        text-align: center;
+        line-height: 1.5;
+        margin-bottom: 25px;
+    }
+    .form-group {
+        margin-bottom: 20px;
+    }
+    .form-label {
+        display: block;
+        color: #4a5568;
+        font-size: 13px;
+        font-weight: 600;
+        margin-bottom: 8px;
+    }
+    .form-input {
+        width: 100%;
+        padding: 12px 16px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        font-size: 15px;
+        outline: none;
+        background-color: #f8fafc;
+        transition: border-color 0.2s;
+        font-family: inherit;
+    }
+    .form-input:focus {
+        border-color: #3498db;
+        background-color: #ffffff;
+    }
+    textarea.form-input {
+        min-height: 100px;
+        resize: vertical;
+    }
+    .btn-submit {
+        width: 100%;
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        border: none;
+        padding: 14px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        box-shadow: 0 4px 10px rgba(52, 152, 219, 0.15);
+    }
+    .alert-error {
+        background-color: #fff5f5;
+        border: 1px solid #fed7d7;
+        color: #c53030;
+        padding: 12px 16px;
+        border-radius: 12px;
+        font-size: 13px;
+        margin-bottom: 20px;
+        list-style: none;
+    }
+</style>
+
+<div class="form-container">
+    <h2 class="form-title">Yangi do'kon ochish</h2>
+    <p class="form-subtitle">Platformada o'z brendingizga ega bo'lish uchun noyob do'kon nomi va uning tavsifini kiriting.</p>
+
+    <!-- Xatoliklarni chiqarish (messages) -->
+    {% if messages %}
+        <ul class="alert-error">
+            {% for message in messages %}
+                <li>⚠️ {{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <form method="post">
+        {% csrf_token %}
+        
+        <!-- Do'kon nomi -->
+        <div class="form-group">
+            <label class="form-label" for="shop_name">Do'kon nomi</label>
+            <input type="text" id="shop_name" name="name" class="form-input" 
+                   required placeholder="Masalan: Apple Store" maxlength="150" autofocus autocomplete="off">
+        </div>
+
+        <!-- Tavsif -->
+        <div class="form-group">
+            <label class="form-label" for="shop_desc">Do'kon tavsifi</label>
+            <textarea id="shop_desc" name="description" class="form-input" 
+                      placeholder="Do'koningiz va mahsulotlaringiz haqida qisqacha ma'lumot kiriting..."></textarea>
+        </div>
+        
+        <button type="submit" class="btn-submit">Yaratish</button>
+    </form>
+</div>
+{% endblock %}
+

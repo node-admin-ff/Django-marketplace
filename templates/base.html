@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>{% block title %}Marketplace{% endblock %}</title>
+
+    <!-- Tashqi kutubxonalarsiz, o'ta yengil va chaqmoqdek tez ochiladigan sof CSS -->
+    <style>
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+            -webkit-tap-highlight-color: transparent;
+        }
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+            background-color: #f6f6f9;
+            color: #1f1f1f;
+        }
+        /* Pastki navigatsiya bor sahifalardagina pastdan joy tashlaydi */
+        body.has-bottom-nav {
+            padding-bottom: 75px;
+        }
+        .container {
+            width: 100%;
+            max-width: 480px;
+            margin: 0 auto;
+            padding: 12px;
+        }
+        
+        /* Mobil menyu dizayni (Bottom Navigation) */
+        .bottom-navigation {
+            position: fixed;
+            bottom: 0;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 100%;
+            max-width: 480px;
+            height: 60px;
+            background-color: rgba(255, 255, 255, 0.95);
+            backdrop-filter: blur(10px);
+            border-top: 1px solid #e2e8f0;
+            display: flex;
+            justify-content: space-around;
+            align-items: center;
+            box-shadow: 0 -2px 10px rgba(0, 0, 0, 0.03);
+            z-index: 9999;
+        }
+        .nav-item {
+            flex: 1;
+            text-align: center;
+            text-decoration: none;
+            color: #8a8a8e;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            font-size: 11px;
+            font-weight: 500;
+            transition: color 0.15s ease;
+        }
+        .nav-icon {
+            font-size: 20px;
+            margin-bottom: 2px;
+            line-height: 1;
+        }
+        
+        /* Aktiv holat */
+        .nav-item.active {
+            color: #111111;
+            font-weight: 600;
+        }
+    </style>
+</head>
+
+{% with url_name=request.resolver_match.url_name %}
+<body class="{% if url_name != 'product_detail' and url_name != 'buyer_order' and url_name != 'seller_order' and url_name != 'shop_order_detail' %}has-bottom-nav{% endif %}">
+
+    <!-- Asosiy sahifalar kontenti chiqadigan qism -->
+    <div class="container">
+        {% block content %}
+        {% endblock %}
+    </div>
+
+    <!-- Mahsulot detali va buyurtma sahifalarida navigatsiya yashiriladi -->
+    {% if url_name != 'product_detail' and url_name != 'buyer_order' and url_name != 'seller_order' and url_name != 'shop_order_detail' %}
+        <nav class="bottom-navigation">
+            <a href="{% url 'home' %}" class="nav-item {% if url_name == 'home' %}active{% endif %}">
+                <span class="nav-icon">🏠</span>
+                <span>Asosiy</span>
+            </a>
+            <a href="{% url 'categories' %}" class="nav-item {% if url_name == 'categories' %}active{% endif %}">
+                <span class="nav-icon">🔍</span>
+                <span>Katalog</span>
+            </a>
+            <a href="{% url 'cart_detail' %}" class="nav-item {% if url_name == 'cart_detail' %}active{% endif %}">
+                <span class="nav-icon">🛒</span>
+                <span>Savat</span>
+            </a>
+            <a href="{% url 'profile' %}" class="nav-item {% if url_name == 'profile' %}active{% endif %}">
+                <span class="nav-icon">👤</span>
+                <span>Profil</span>
+            </a>
+        </nav>
+    {% endif %}
+
+</body>
+{% endwith %}
+</html>
+

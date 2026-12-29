@@ -1,0 +1,341 @@
+{% extends 'base.html' %}
+
+{% block title %}Mening do'konim{% endblock %}
+
+{% block content %}
+<style>
+    .shop-page-wrapper {
+        max-width: 480px;
+        margin: 15px auto;
+        padding: 0 8px;
+    }
+    /* Do'kon profili kartochkasi */
+    .shop-header-card {
+        background-color: #ffffff;
+        border-radius: 16px;
+        padding: 20px 16px;
+        border: 1px solid #edf2f7;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.01);
+        position: relative;
+        margin-bottom: 20px;
+    }
+    
+    .btn-edit-shop {
+        position: absolute;
+        top: 20px;
+        right: 16px;
+        color: #4a5568;
+        background-color: #f7fafc;
+        border: 1px solid #e2e8f0;
+        padding: 6px 12px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+
+    .shop-profile {
+        display: flex;
+        flex-direction: column;
+        align-items: flex-start;
+        width: 100%;
+    }
+    
+    .shop-logo-box {
+        width: 80px;
+        height: 80px;
+        background-color: #f7fafc;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        overflow: hidden;
+        margin-bottom: 14px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+    .shop-logo-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+
+    .shop-name-text {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1a202c;
+        margin-bottom: 6px;
+    }
+
+    .shop-rating-row {
+        display: flex;
+        align-items: center;
+        gap: 5px;
+        font-size: 13px;
+        color: #718096;
+        margin-bottom: 8px;
+    }
+    .stat-star { color: #ffb300; font-size: 15px; }
+    .stat-rating { font-weight: 700; color: #1a202c; }
+    
+    .shop-contact-email {
+        font-size: 13px;
+        color: #718096;
+        margin-bottom: 12px;
+    }
+
+    /* Tavsif qismi */
+    .shop-desc-container {
+        font-size: 13px;
+        color: #4a5568;
+        line-height: 1.5;
+        width: 100%;
+    }
+    .shop-desc-text {
+        display: inline;
+    }
+    .shop-desc-text.truncated {
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .btn-read-more {
+        color: #3498db;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-block;
+        margin-left: 4px;
+        border: none;
+        background: none;
+        font-size: 13px;
+    }
+
+    /* --- SOTUVCHI PANELI MENYULARI --- */
+    .section-title {
+        font-size: 12px;
+        font-weight: 700;
+        color: #a0aec0;
+        text-transform: uppercase;
+        letter-spacing: 0.5px;
+        margin: 15px 0 8px 4px;
+        text-align: left;
+    }
+    
+    .menu-box {
+        background-color: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #eef2f5;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+        margin-bottom: 15px;
+    }
+    
+    .menu-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px;
+        text-decoration: none;
+        color: #2c3e50;
+        font-size: 15px;
+        font-weight: 500;
+        border-bottom: 1px solid #f1f4f8;
+    }
+    .menu-item:last-child {
+        border-bottom: none;
+    }
+    .menu-item:active {
+        background-color: #f8fafc;
+    }
+    .menu-item-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .menu-item-right {
+        display: flex;
+        align-items: center;
+        gap: 8px;
+    }
+    .menu-icon {
+        font-size: 18px;
+    }
+    .pending-badge {
+        background-color: #e53e3e;
+        color: #ffffff;
+        font-size: 11px;
+        font-weight: 700;
+        padding: 2px 8px;
+        border-radius: 12px;
+    }
+    .reviews-count-pill {
+        background-color: #f1f5f9;
+        color: #64748b;
+        font-size: 12px;
+        font-weight: 600;
+        padding: 2px 8px;
+        border-radius: 10px;
+    }
+    .arrow-right {
+        color: #a0aec0;
+        font-size: 12px;
+    }
+
+    /* Do'koni yo'q holat */
+    .no-shop-card {
+        background-color: #ffffff;
+        border-radius: 16px;
+        padding: 40px 20px;
+        text-align: center;
+        border: 1px solid #edf2f7;
+    }
+    .btn-create {
+        display: block;
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        text-decoration: none;
+        padding: 12px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        margin-top: 20px;
+    }
+</style>
+
+<div class="shop-page-wrapper">
+    {% if shop %}
+        <!-- DO'KON MAVJUD BO'LSA -->
+        <div class="shop-header-card">
+            <a href="{% url 'edit_shop' %}" class="btn-edit-shop">
+                ✏️ Tahrirlash
+            </a>
+
+            <div class="shop-profile">
+                <div class="shop-logo-box">
+                    {% if shop.logo %}
+                        <img src="{{ shop.logo }}" class="shop-logo-img" alt="{{ shop.name }}">
+                    {% else %}
+                        <span style="font-size: 32px;">🏪</span>
+                    {% endif %}
+                </div>
+
+                <h3 class="shop-name-text">{{ shop.name }}</h3>
+
+                <!-- DO'KON REYTINGI -->
+                <div class="shop-rating-row">
+                    <span class="stat-star">★</span>
+                    <span class="stat-rating">{{ shop_rating|floatformat:1 }}</span>
+                    <span>({{ reviews_count }} ta sharh)</span>
+                </div>
+
+                <div class="shop-contact-email">
+                    ✉️ <span>{{ request.user.email }}</span>
+                </div>
+
+                {% if shop.description %}
+                    <div class="shop-desc-container">
+                        <span id="descText" class="shop-desc-text truncated">{{ shop.description }}</span>
+                        <button id="readMoreBtn" class="btn-read-more" style="display: none;" onclick="toggleDescription()">yana</button>
+                    </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 1-BLOK: MAHSULOTLAR BOSHQARUVI -->
+        <div class="section-title">Mahsulotlar boshqaruvi</div>
+        <div class="menu-box">
+            <a href="{% url 'create_product' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">➕</span>
+                    <span>Yangi mahsulot qo'shish</span>
+                </div>
+                <span class="arrow-right">❯</span>
+            </a>
+            
+            <a href="{% url 'active_products' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">🟢</span>
+                    <span>Faol mahsulotlar</span>
+                </div>
+                <span class="arrow-right">❯</span>
+            </a>
+
+            <a href="{% url 'inactive_products' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">🔴</span>
+                    <span>Faol bo‘lmagan mahsulotlar</span>
+                </div>
+                <span class="arrow-right">❯</span>
+            </a>
+        </div>
+
+        <!-- 2-BLOK: SAVDO VA MULOQOT -->
+        <div class="section-title">Savdo va mijozlar</div>
+        <div class="menu-box">
+            <!-- Buyurtmalar (seller_order ga ulandi) -->
+            <a href="{% url 'seller_order' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">📦</span>
+                    <span>Buyurtmalar</span>
+                </div>
+                <div class="menu-item-right">
+                    {% if pending_orders_count > 0 %}
+                        <span class="pending-badge">{{ pending_orders_count }}</span>
+                    {% endif %}
+                    <span class="arrow-right">❯</span>
+                </div>
+            </a>
+
+            <!-- Hamma sharhlar -->
+            <a href="{% url 'shop_reviews' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">⭐</span>
+                    <span>Barcha sharhlar</span>
+                </div>
+                <div class="menu-item-right">
+                    {% if reviews_count > 0 %}
+                        <span class="reviews-count-pill">{{ reviews_count }}</span>
+                    {% endif %}
+                    <span class="arrow-right">❯</span>
+                </div>
+            </a>
+        </div>
+
+    {% else %}
+        <!-- DO'KON MAVJUD BO'LMASA -->
+        <div class="no-shop-card">
+            <div style="font-size: 40px; margin-bottom: 15px;">🏪</div>
+            <h4 style="color: #2c3e50; font-weight: 700;">Sizda hali do'kon yo'q</h4>
+            <p style="color: #718096; font-size: 13px; margin-top: 5px;">Mahsulot sotishni boshlash uchun shaxsiy do'koningizni yarating.</p>
+            <a href="{% url 'create_shop' %}" class="btn-create">Do'kon yaratish</a>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const descText = document.getElementById("descText");
+        const readMoreBtn = document.getElementById("readMoreBtn");
+
+        if (descText && readMoreBtn) {
+            if (descText.scrollHeight > descText.clientHeight) {
+                readMoreBtn.style.display = "inline-block";
+            }
+        }
+    });
+
+    function toggleDescription() {
+        const descText = document.getElementById("descText");
+        const readMoreBtn = document.getElementById("readMoreBtn");
+
+        if (descText.classList.contains("truncated")) {
+            descText.classList.remove("truncated");
+            readMoreBtn.innerText = "yopish";
+        } else {
+            descText.classList.add("truncated");
+            readMoreBtn.innerText = "yana";
+        }
+    }
+</script>
+{% endblock %}
+

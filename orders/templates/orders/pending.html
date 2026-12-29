@@ -1,0 +1,320 @@
+{% extends 'base.html' %}
+{% load l10n %}
+
+{% block title %}Kutilayotgan Buyurtmalar{% endblock %}
+
+{% block content %}
+<style>
+    body { background-color: #f6f6f9; margin: 0; padding: 0; }
+    .orders-container { max-width: 480px; margin: 0 auto; padding: 12px 8px 110px 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+
+    .orders-page-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 4px; }
+    .back-to-profile-btn { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #2c3e50; text-decoration: none; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.01); }
+    .back-to-profile-btn:active { background-color: #edf2f7; }
+    .page-main-title-txt { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0; }
+
+    .tabs-navigation-box { display: flex; background-color: #ffffff; padding: 6px; border-radius: 14px; border: 1px solid #eef2f5; margin-bottom: 20px; gap: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.01); }
+    .tab-nav-link { flex: 1; text-align: center; padding: 10px 4px; font-size: 13px; font-weight: 600; color: #718096; text-decoration: none; border-radius: 10px; transition: all 0.2s ease; }
+    .active-tab-style { background-color: #2c3e50; color: #ffffff; box-shadow: 0 4px 10px rgba(44, 62, 80, 0.15); }
+
+    .orders-section-title { font-size: 14px; font-weight: 700; color: #4a5568; margin: 18px 0 6px 4px; display: flex; align-items: center; gap: 6px; }
+    .badge-count { font-size: 11px; background-color: #edf2f7; color: #4a5568; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+    .section-hint { font-size: 12px; color: #718096; margin: 0 4px 10px 4px; line-height: 1.4; }
+
+    .select-all-row { display: flex; align-items: center; gap: 10px; margin: 0 4px 12px 4px; font-size: 13px; font-weight: 600; color: #4a5568; min-height: 36px; cursor: pointer; }
+    .select-all-row input, .select-box input { width: 20px; height: 20px; accent-color: #2c3e50; margin: 0; }
+
+    /* Karta div, havola faqat ichki qismni o'raydi */
+    .main-order-card { background-color: #ffffff; border-radius: 18px; border: 1px solid #eef2f5; padding: 16px; margin-bottom: 14px; box-shadow: 0 4px 12px rgba(0,0,0,0.01); }
+    .main-order-card.selectable { display: flex; align-items: flex-start; gap: 12px; }
+    .main-order-card.is-selected { border-color: #2c3e50; }
+    .select-box { display: flex; align-items: center; justify-content: center; padding: 2px 4px 12px 0; cursor: pointer; }
+    .order-card-anchor-link { text-decoration: none !important; color: inherit !important; display: block; flex: 1; min-width: 0; }
+    .order-card-anchor-link:active { opacity: 0.7; }
+    .order-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f8fafc; padding-bottom: 10px; margin-bottom: 12px; }
+    .order-id-txt { font-size: 14px; font-weight: 700; color: #2c3e50; }
+    .order-date-txt { font-size: 11px; color: #a0aec0; }
+    .order-total-price { font-size: 15px; font-weight: 800; color: #111111; }
+
+    .shop-order-item-box { display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; background-color: #f8fafc; border-radius: 12px; border: 1px solid #f1f4f8; }
+    .shop-info-left { display: flex; align-items: center; gap: 10px; padding-left: 8px; }
+    .shop-icon-emoji { font-size: 18px; }
+    .shop-name-txt { font-size: 13px; font-weight: 600; color: #4a5568; }
+    .shop-status-badge { font-size: 11px; font-weight: 700; color: #f39c12; background-color: #fef9e7; padding: 4px 10px; border-radius: 8px; margin-right: 8px; }
+
+    .msg-box { padding: 12px; border-radius: 12px; font-size: 13px; margin-bottom: 14px; }
+    .msg-error { background-color: #fff5f5; border: 1px solid #fed7d7; color: #c53030; }
+    .msg-success { background-color: #f0fff4; border: 1px solid #c6f6d5; color: #276749; }
+
+    .empty-orders-box { text-align: center; padding: 60px 20px; color: #cbd5e0; background-color: #ffffff; border-radius: 20px; border: 1px solid #eef2f5; }
+    .empty-icon { font-size: 44px; margin-bottom: 10px; opacity: 0.6; }
+    .empty-msg { font-size: 14px; font-weight: 500; color: #a0aec0; }
+
+    /* Tanlanganda pastdan chiqadigan panel */
+    .action-bar { position: fixed; left: 0; right: 0; bottom: 0; z-index: 1040; max-width: 480px; margin: 0 auto; padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background-color: #ffffff; border-top: 1px solid #eef2f5; transform: translateY(110%); visibility: hidden; transition: transform 0.2s ease, visibility 0s 0.2s; }
+    .action-bar.visible { transform: translateY(0); visibility: visible; transition: transform 0.2s ease, visibility 0s; }
+    .action-bar.above-nav { padding-bottom: 10px; border-bottom: 1px solid #eef2f5; }
+
+    .btn { display: block; width: 100%; min-height: 48px; border-radius: 14px; font-size: 15px; font-weight: 700; cursor: pointer; border: 1px solid transparent; }
+    .btn-danger { background-color: #c53030; color: #ffffff; }
+    .btn-danger:active { background-color: #9b2c2c; }
+    .btn-danger:disabled { opacity: 0.6; cursor: default; }
+    .btn-light { background-color: #edf2f7; color: #2c3e50; }
+    .btn-light:active { background-color: #e2e8f0; }
+    .btn:focus-visible, .select-box input:focus-visible, .select-all-row input:focus-visible { outline: 3px solid #90cdf4; outline-offset: 2px; }
+
+    /* Tasdiqlash oynasi (bottom sheet) */
+    .sheet-overlay { position: fixed; inset: 0; z-index: 2000; background-color: rgba(17, 24, 39, 0.45); opacity: 0; visibility: hidden; transition: opacity 0.2s ease, visibility 0s 0.2s; }
+    .sheet-overlay.open { opacity: 1; visibility: visible; transition: opacity 0.2s ease, visibility 0s; }
+    .sheet { position: fixed; left: 0; right: 0; bottom: 0; z-index: 2001; max-width: 480px; margin: 0 auto; background-color: #ffffff; border-radius: 20px 20px 0 0; padding: 10px 16px calc(16px + env(safe-area-inset-bottom)); transform: translateY(100%); visibility: hidden; transition: transform 0.25s ease, visibility 0s 0.25s; }
+    .sheet.open { transform: translateY(0); visibility: visible; transition: transform 0.25s ease, visibility 0s; }
+    .sheet-handle { width: 36px; height: 4px; border-radius: 2px; background-color: #e2e8f0; margin: 0 auto 16px; }
+    .sheet-title { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0 0 8px 0; }
+    .sheet-text { font-size: 14px; color: #4a5568; line-height: 1.5; margin: 0 0 18px 0; }
+    .sheet-actions { display: flex; flex-direction: column; gap: 8px; }
+
+    @media (prefers-reduced-motion: reduce) {
+        .action-bar, .sheet-overlay, .sheet { transition: none; }
+    }
+</style>
+
+<div class="orders-container">
+
+    <div class="orders-page-header">
+        <a href="{% url 'profile' %}" class="back-to-profile-btn">❮</a>
+        <h3 class="page-main-title-txt">Mening buyurtmalarim</h3>
+    </div>
+
+    <div class="tabs-navigation-box">
+        <a href="{% url 'buyer_order' %}?tab=pending" class="tab-nav-link {% if current_tab == 'pending' %}active-tab-style{% endif %}">
+            📦 Kutilmoqda
+        </a>
+        <a href="{% url 'buyer_order' %}?tab=shipped" class="tab-nav-link {% if current_tab == 'shipped' %}active-tab-style{% endif %}">
+            🚚 Yo'lda
+        </a>
+        <a href="{% url 'buyer_order' %}?tab=completed" class="tab-nav-link {% if current_tab == 'completed' %}active-tab-style{% endif %}">
+            ✅ Topshirildi
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div class="msg-box {% if message.tags == 'success' %}msg-success{% else %}msg-error{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if not new_orders and not old_orders %}
+        <div class="empty-orders-box">
+            <div class="empty-icon">📑</div>
+            <p class="empty-msg">Kutilayotgan buyurtmalaringiz mavjud emas.</p>
+        </div>
+    {% else %}
+
+        <!-- YANGI BUYURTMALAR: bekor qilib bo'lmaydi, sotuvchi tasdiqlashini kutadi -->
+        {% if new_orders %}
+            <h4 class="orders-section-title">
+                🔔 Yangi so'rovlar <span class="badge-count">{{ new_orders.count }}</span>
+            </h4>
+
+            {% for shop_order in new_orders %}
+                <div class="main-order-card">
+                    <a href="{% url 'shop_order_detail' shop_order.id %}" class="order-card-anchor-link">
+                        <div class="order-card-header">
+                            <div>
+                                <span class="order-id-txt">Buyurtma #{{ forloop.counter }}</span>
+                                <div class="order-date-txt">{{ shop_order.main_order.created_at|date:"d.m.Y H:i" }}</div>
+                            </div>
+                            <div class="order-total-price format-pending-price-js">{{ shop_order.total_price|floatformat:0 }} so'm</div>
+                        </div>
+
+                        <div class="shop-order-item-box">
+                            <div class="shop-info-left">
+                                <span class="shop-icon-emoji">🏪</span>
+                                <span class="shop-name-txt">{{ shop_order.shop.name }}</span>
+                            </div>
+                            <span class="shop-status-badge">Kutilmoqda</span>
+                        </div>
+                    </a>
+                </div>
+            {% endfor %}
+        {% endif %}
+
+        <!-- 3 KUNDAN OSHGAN BUYURTMALAR: tanlab bekor qilish mumkin -->
+        {% if old_orders %}
+            <h4 class="orders-section-title">
+                ⏳ 3 kundan oshgan <span class="badge-count">{{ old_orders.count }}</span>
+            </h4>
+            <p class="section-hint">Sotuvchi 3 kundan beri tasdiqlamadi. Bekor qilsangiz, pul balansingizga qaytariladi.</p>
+
+            <label class="select-all-row">
+                <input type="checkbox" id="select-all">
+                Hammasini tanlash
+            </label>
+
+            {% for shop_order in old_orders %}
+                <div class="main-order-card selectable">
+                    <label class="select-box">
+                        <input type="checkbox" class="order-check" name="shop_order_ids"
+                               value="{{ shop_order.id }}" form="cancel-form"
+                               data-price="{{ shop_order.total_price|unlocalize }}"
+                               aria-label="Buyurtmani tanlash">
+                    </label>
+
+                    <a href="{% url 'shop_order_detail' shop_order.id %}" class="order-card-anchor-link">
+                        <div class="order-card-header">
+                            <div>
+                                <span class="order-id-txt">Buyurtma #{{ forloop.counter }}</span>
+                                <div class="order-date-txt">{{ shop_order.main_order.created_at|date:"d.m.Y H:i" }}</div>
+                            </div>
+                            <div class="order-total-price format-pending-price-js">{{ shop_order.total_price|floatformat:0 }} so'm</div>
+                        </div>
+
+                        <div class="shop-order-item-box">
+                            <div class="shop-info-left">
+                                <span class="shop-icon-emoji">🏪</span>
+                                <span class="shop-name-txt">{{ shop_order.shop.name }}</span>
+                            </div>
+                            <span class="shop-status-badge">Kutilmoqda</span>
+                        </div>
+                    </a>
+                </div>
+            {% endfor %}
+
+            <!-- Tanlangan id'larni yuboradigan forma (checkboxlar form="cancel-form" orqali shunga ulangan) -->
+            <form id="cancel-form" method="post" action="{% url 'buyer_order' %}">
+                {% csrf_token %}
+                <input type="hidden" name="action" value="cancel">
+            </form>
+
+            <div class="action-bar" id="action-bar">
+                <button type="button" class="btn btn-danger" id="open-sheet-btn">
+                    Bekor qilish (<span id="bar-count">0</span>)
+                </button>
+            </div>
+
+            <div class="sheet-overlay" id="sheet-overlay"></div>
+            <div class="sheet" id="cancel-sheet" role="dialog" aria-modal="true" aria-labelledby="sheet-title">
+                <div class="sheet-handle"></div>
+                <h4 class="sheet-title" id="sheet-title">Buyurtmalarni bekor qilasizmi?</h4>
+                <p class="sheet-text">
+                    <span id="sheet-count">0</span> ta buyurtma bekor qilinadi.
+                    <span id="sheet-sum">0</span> so'm balansingizga qaytariladi.
+                </p>
+                <div class="sheet-actions">
+                    <button type="submit" form="cancel-form" class="btn btn-danger" id="confirm-cancel-btn">Bekor qilish</button>
+                    <button type="button" class="btn btn-light" id="close-sheet-btn">Qoldirish</button>
+                </div>
+            </div>
+        {% endif %}
+
+    {% endif %}
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        // Narxlarni probel bilan formatlash
+        function fmt(n) {
+            return Math.round(n).toString().replace(/\B(?=(\d{3})+(?!\d))/g, " ");
+        }
+        document.querySelectorAll('.format-pending-price-js').forEach(function(el) {
+            var num = el.innerText.replace(/[^0-9]/g, '');
+            if (num) {
+                el.innerText = fmt(parseInt(num, 10)) + " so'm";
+            }
+        });
+
+        var checks = Array.prototype.slice.call(document.querySelectorAll('.order-check'));
+        if (!checks.length) { return; }
+
+        var selectAll = document.getElementById('select-all');
+        var bar = document.getElementById('action-bar');
+        var barCount = document.getElementById('bar-count');
+        var openBtn = document.getElementById('open-sheet-btn');
+        var overlay = document.getElementById('sheet-overlay');
+        var sheet = document.getElementById('cancel-sheet');
+        var sheetCount = document.getElementById('sheet-count');
+        var sheetSum = document.getElementById('sheet-sum');
+        var closeBtn = document.getElementById('close-sheet-btn');
+        var confirmBtn = document.getElementById('confirm-cancel-btn');
+        var form = document.getElementById('cancel-form');
+
+        // Pastga qotirilgan navigatsiya balandligini topib, panelni uning ustiga ko'taradi
+        function positionBar() {
+            var h = 0;
+            var els = document.body.querySelectorAll('*');
+            for (var i = 0; i < els.length; i++) {
+                var el = els[i];
+                if (el === bar || bar.contains(el) || el === overlay || el === sheet || sheet.contains(el)) { continue; }
+                var st = window.getComputedStyle(el);
+                if (st.position !== 'fixed' || st.display === 'none' || st.visibility === 'hidden') { continue; }
+                var r = el.getBoundingClientRect();
+                var atBottom = Math.abs(r.bottom - window.innerHeight) < 4 ||
+                               Math.abs(r.bottom - document.documentElement.clientHeight) < 4;
+                if (atBottom && r.height > 0 && r.height < 200 && r.width > window.innerWidth * 0.5) {
+                    h = Math.max(h, r.height);
+                }
+            }
+            bar.style.bottom = h + 'px';
+            bar.classList.toggle('above-nav', h > 0);
+        }
+
+        function update() {
+            var sel = checks.filter(function(c) { return c.checked; });
+            var total = sel.reduce(function(s, c) { return s + (parseFloat(c.dataset.price) || 0); }, 0);
+
+            checks.forEach(function(c) {
+                c.closest('.main-order-card').classList.toggle('is-selected', c.checked);
+            });
+            positionBar();
+            bar.classList.toggle('visible', sel.length > 0);
+            barCount.textContent = sel.length;
+            sheetCount.textContent = sel.length;
+            sheetSum.textContent = fmt(total);
+            selectAll.checked = sel.length === checks.length;
+
+            if (!sel.length) { closeSheet(); }
+        }
+
+        function openSheet() {
+            overlay.classList.add('open');
+            sheet.classList.add('open');
+            document.body.style.overflow = 'hidden';
+            closeBtn.focus();
+        }
+
+        function closeSheet() {
+            overlay.classList.remove('open');
+            sheet.classList.remove('open');
+            document.body.style.overflow = '';
+        }
+
+        checks.forEach(function(c) { c.addEventListener('change', update); });
+        selectAll.addEventListener('change', function() {
+            checks.forEach(function(c) { c.checked = selectAll.checked; });
+            update();
+        });
+        openBtn.addEventListener('click', openSheet);
+        closeBtn.addEventListener('click', closeSheet);
+        overlay.addEventListener('click', closeSheet);
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') { closeSheet(); }
+        });
+
+        // Ikki marta bosilib, ikki marta yuborilmasligi uchun
+        form.addEventListener('submit', function() {
+            confirmBtn.disabled = true;
+            confirmBtn.textContent = "Bekor qilinmoqda...";
+        });
+
+        // Orqaga qaytilganda brauzer eski tanlovni tiklashi mumkin
+        window.addEventListener('pageshow', update);
+        window.addEventListener('resize', positionBar);
+        window.addEventListener('orientationchange', positionBar);
+        update();
+    });
+</script>
+{% endblock %}
+

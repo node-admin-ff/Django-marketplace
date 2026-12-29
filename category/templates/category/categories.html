@@ -1,0 +1,280 @@
+{% extends 'base.html' %}
+
+{% block title %}Katalog{% endblock %}
+
+{% block content %}
+<!-- Katalog sahifasi uchun maxsus o'ta yengil mobil uslublar -->
+<style>
+    body {
+        background-color: #ffffff !important;
+        margin: 0;
+        padding: 0;
+    }
+    .katalog-wrapper {
+        display: flex;
+        width: 100%;
+        max-width: 480px;
+        margin: 0 auto;
+        height: calc(100vh - 75px); 
+        overflow: hidden;
+    }
+
+    /* --- CHAP TOMONDAGI OTA MENYU (32% ENI) --- */
+    .left-sidebar {
+        width: 32%;
+        background-color: #f6f6f9;
+        overflow-y: auto;
+        border-right: 1px solid #edf2f7;
+        -webkit-overflow-scrolling: touch;
+    }
+    .menu-item-link {
+        display: block;
+        padding: 16px 12px;
+        font-size: 13px;
+        font-weight: 500;
+        color: #4a5568;
+        text-decoration: none;
+        position: relative;
+        line-height: 1.4;
+        transition: all 0.15s ease;
+    }
+    .menu-item-link.active {
+        background-color: #ffffff;
+        color: #111111;
+        font-weight: 600;
+    }
+    .menu-item-link.active::before {
+        content: '';
+        position: absolute;
+        left: 0;
+        top: 0;
+        width: 4px;
+        height: 100%;
+        background-color: #3498db;
+    }
+
+    /* --- O'NG TOMONDAGI KENG VITRINA --- */
+    .right-content-panel {
+        width: 68%;
+        background-color: #ffffff;
+        overflow-y: auto;
+        padding: 0 12px 16px 12px; /* Qidiruv yopishib turishi uchun padding-top 0 qilindi */
+        -webkit-overflow-scrolling: touch;
+    }
+
+    /* --- O'NG USTUN ICHIDAGI YOPISHQOQ QIDIRUV TIZIMI --- */
+    .search-sticky-wrapper {
+        position: sticky;
+        top: 0;
+        background-color: #ffffff;
+        padding: 12px 0;
+        z-index: 100;
+        border-bottom: 1px solid #f7fafc;
+        margin-bottom: 15px;
+    }
+    .katalog-search-form {
+        display: flex;
+        gap: 6px;
+        width: 100%;
+    }
+    .katalog-search-input {
+        flex: 1;
+        padding: 10px 14px;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        font-size: 13px;
+        outline: none;
+        background-color: #f8fafc;
+        transition: border-color 0.2s;
+    }
+    .katalog-search-input:focus {
+        border-color: #3498db;
+        background-color: #ffffff;
+    }
+    .katalog-search-btn {
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        border: none;
+        padding: 0 12px;
+        border-radius: 10px;
+        font-size: 13px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    /* Barcha mahsulotlar uchun yuqori havola blocki */
+    .all-products-banner {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        background: linear-gradient(135deg, #f8fafc, #edf2f7);
+        padding: 14px 16px;
+        border-radius: 12px;
+        text-decoration: none;
+        color: #2c3e50;
+        margin-bottom: 20px;
+        border: 1px solid #e2e8f0;
+    }
+    .all-products-banner:active { opacity: 0.9; }
+    .banner-text { font-size: 14px; font-weight: 700; color: #1a202c; }
+    .banner-arrow { color: #a0aec0; font-size: 12px; }
+
+    /* Subkategoriyalar Grid setkasi */
+    .subcategories-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 20px;
+    }
+    .subcategory-card-link {
+        text-decoration: none;
+        color: inherit;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        text-align: center;
+    }
+    .subcategory-img-placeholder {
+        width: 100%;
+        padding-top: 100%;
+        background-color: #f7fafc;
+        border: 1px solid #eef2f5;
+        border-radius: 14px;
+        position: relative;
+        margin-bottom: 6px;
+    }
+    .inner-icon {
+        position: absolute;
+        top: 0; left: 0; width: 100%; height: 100%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+    }
+    .subcategory-name-txt {
+        font-size: 12px;
+        font-weight: 500;
+        color: #2d3748;
+        line-height: 1.3;
+        padding: 0 4px;
+    }
+
+    /* Holat xabarlari qutisi uslubi */
+    .status-info-msg {
+        text-align: center;
+        padding: 50px 12px;
+        color: #718096;
+        font-size: 13px;
+        line-height: 1.6;
+        background-color: #f8fafc;
+        border-radius: 16px;
+        border: 1px solid #f1f4f8;
+    }
+    .status-icon {
+        font-size: 32px;
+        margin-bottom: 8px;
+        display: block;
+    }
+</style>
+
+<div class="katalog-wrapper">
+
+    <!-- CHAP USTUN: BARCHA OTA KATEGORIYALAR -->
+    <div class="left-sidebar">
+        {% for main_cat in main_categories %}
+            <a href="{% url 'categories' %}?menu={{ main_cat.slug }}" 
+               class="menu-item-link {% if current_category.id == main_cat.id %}active{% endif %}"
+               onclick="clearScrollPosition('{{ main_cat.slug }}')">
+                {{ main_cat.name }}
+            </a>
+        {% endfor %}
+    </div>
+
+    <!-- O'NG USTUN: TANLANGAN KATEGORIYA INTEGRATSIYASI -->
+    <div class="right-content-panel" id="rightContentPanel">
+        {% if current_category %}
+            
+            <!-- TEPADA YOPISHQOQ QIDIRUV TIZIMI -->
+            <div class="search-sticky-wrapper">
+                <form method="get" action="{% url 'home' %}" class="katalog-search-form">
+                    <input type="text" name="q" class="katalog-search-input" placeholder="Katalogdan qidirish..." autocomplete="off" required>
+                    <button type="submit" class="katalog-search-btn">🔍</button>
+                </form>
+            </div>
+            
+            <!-- BARCHA MAHSULOTLAR LINKI -->
+            <a href="{% url 'all_products' current_category.slug %}" class="all-products-banner">
+                <span class="banner-text">Barcha {{ current_category.name }}</span>
+                <span class="banner-arrow">❯</span>
+            </a>
+
+            <!-- 3 XIL SENARIY ASOSIDA O'NG PANELNI BOSHQARISH -->
+            {% if children %}
+                <!-- 1-SENARIY: Subkategoriyalar bo'lsa -->
+                <div class="subcategories-grid">
+                    {% for child in children %}
+                        <a href="{% url 'subcategory_detail' child.slug %}" class="subcategory-card-link">
+                            <div class="subcategory-img-placeholder">
+                                <div class="inner-icon">📁</div>
+                            </div>
+                            <span class="subcategory-name-txt">{{ child.name }}</span>
+                        </a>
+                    {% endfor %}
+                </div>
+            {% else %}
+                
+                {% if has_direct_products %}
+                    <!-- 2-SENARIY: Subkategoriya bo'lmay, to'g'ridan-to'g'ri mahsulot bo'lsa (Masalan: Boshqa bo'limi) -->
+                    <div class="status-info-msg">
+                        <span class="status-icon">✨</span>
+                        Ushbu bo'lim mahsulotlari to'g'ridan-to'g'ri joylashtirilgan.<br>
+                        <strong>Barcha tovarlarni ko'rish uchun yuqoridagi tugmani bosing.</strong>
+                    </div>
+                {% else %}
+                    <!-- 3-SENARIY: Agar bo'lim butunlay bo'sh bo'lsa -->
+                    <div class="status-info-msg" style="color: #a0aec0;">
+                        <span class="status-icon">📭</span>
+                        Ushbu bo'limda hozircha mahsulotlar mavjud emas.
+                    </div>
+                {% endif %}
+                
+            {% endif %}
+
+        {% else %}
+            <div class="status-info-msg">Katalog yuklanmoqda...</div>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const rightPanel = document.getElementById('rightContentPanel');
+        const currentMenuSlug = "{{ current_category.slug|default:'' }}";
+        
+        if (rightPanel && currentMenuSlug) {
+            const storageKey = "scroll_pos_katalog_panel_" + currentMenuSlug;
+            const savedScrollPos = localStorage.getItem(storageKey);
+
+            if (savedScrollPos) {
+                // Qidiruv tizimi qo'shilgani sababli scroll joyini biroz moslashtirish zaxirasi bilan tiklaymiz
+                rightPanel.scrollTop = parseInt(savedScrollPos);
+                localStorage.removeItem(storageKey);
+            }
+
+            document.querySelectorAll('.subcategory-card-link, .all-products-banner').forEach(link => {
+                link.addEventListener('click', function() {
+                    localStorage.setItem(storageKey, rightPanel.scrollTop);
+                });
+            });
+        }
+    });
+
+    if (typeof window.clearScrollPosition === 'undefined') {
+        window.clearScrollPosition = function(slug) {
+            localStorage.removeItem("scroll_pos_katalog_panel_" + slug);
+        };
+    }
+</script>
+{% endblock %}
+

@@ -1,0 +1,136 @@
+{% extends 'base.html' %}
+
+{% block title %}Sahifa topilmadi (404){% endblock %}
+
+{% block content %}
+<style>
+    .not-found-container {
+        max-width: 480px;
+        margin: 0 auto;
+        min-height: 75vh;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        text-align: center;
+        padding: 24px 16px;
+    }
+    .not-found-card {
+        width: 100%;
+        background-color: #ffffff;
+        border-radius: 24px;
+        border: 1px solid #eef2f5;
+        padding: 36px 22px;
+        box-shadow: 0 4px 16px rgba(0, 0, 0, 0.02);
+    }
+    .icon-circle-404 {
+        width: 72px;
+        height: 72px;
+        border-radius: 22px;
+        background-color: #f3e8ff;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 34px;
+        margin: 0 auto 18px auto;
+    }
+    .code-badge-404 {
+        display: inline-block;
+        font-size: 12px;
+        font-weight: 700;
+        color: #7000ff;
+        background-color: #f3e8ff;
+        padding: 4px 12px;
+        border-radius: 20px;
+        margin-bottom: 10px;
+    }
+    .title-404 {
+        font-size: 20px;
+        font-weight: 800;
+        color: #1f1f1f;
+        margin-bottom: 8px;
+    }
+    .desc-404 {
+        font-size: 14px;
+        color: #64748b;
+        line-height: 1.5;
+        margin-bottom: 24px;
+    }
+    .tab-name-pill {
+        background-color: #f1f5f9;
+        color: #334155;
+        padding: 2px 8px;
+        border-radius: 6px;
+        font-family: monospace;
+        font-weight: 600;
+    }
+    .actions-404 {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+    }
+    .btn-primary-404 {
+        display: block;
+        width: 100%;
+        padding: 14px;
+        border-radius: 14px;
+        background-color: #7000ff;
+        color: #ffffff;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+        transition: opacity 0.15s;
+    }
+    .btn-primary-404:active {
+        opacity: 0.9;
+    }
+    .btn-secondary-404 {
+        display: block;
+        width: 100%;
+        padding: 13px;
+        border-radius: 14px;
+        background-color: #f1f5f9;
+        color: #475569;
+        font-size: 14px;
+        font-weight: 600;
+        text-decoration: none;
+    }
+</style>
+
+<div class="not-found-container">
+    <div class="not-found-card">
+        <div class="icon-circle-404">🔍</div>
+        <span class="code-badge-404">Xato 404</span>
+        <h2 class="title-404">Bo'lim topilmadi</h2>
+        
+        <p class="desc-404">
+            {% if page_name %}
+                Siz so'ragan <span class="tab-name-pill">{{ page_name }}</span> nomli buyurtmalar bo'limi mavjud emas yoki o'chirilgan.
+            {% else %}
+                Siz qidirayotgan buyurtmalar sahifasi topilmadi.
+            {% endif %}
+        </p>
+
+        <div class="actions-404">
+            {% if request.resolver_match.url_name == 'seller_order' %}
+                <a href="{% url 'seller_order' %}?tab=pending" class="btn-primary-404">
+                    Do'kon buyurtmalariga qaytish
+                </a>
+            {% elif request.resolver_match.url_name == 'buyer_order' %}
+                <a href="{% url 'buyer_order' %}?tab=pending" class="btn-primary-404">
+                    Buyurtmalarimga qaytish
+                </a>
+            {% else %}
+                <a href="{% url 'home' %}" class="btn-primary-404">
+                    Bosh sahifaga o'tish
+                </a>
+            {% endif %}
+
+            <a href="{% url 'profile' %}" class="btn-secondary-404">
+                Profilga qaytish
+            </a>
+        </div>
+    </div>
+</div>
+{% endblock %}
+

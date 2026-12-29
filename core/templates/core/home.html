@@ -1,0 +1,231 @@
+{% extends 'base.html' %}
+
+{% block title %}Bosh sahifa{% endblock %}
+
+{% block content %}
+<!-- Bosh sahifa uchun maxsus yengil uslublar -->
+<style>
+    /* Yopishqoq qidiruv tizimi */
+    .search-wrapper {
+        position: sticky;
+        top: 0;
+        background-color: #f6f6f9;
+        padding: 10px 0;
+        z-index: 100;
+        margin-bottom: 15px;
+    }
+    .search-form {
+        display: flex;
+        gap: 8px;
+        width: 100%;
+    }
+    .search-input {
+        flex: 1;
+        padding: 12px 16px;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        font-size: 14px;
+        outline: none;
+        background-color: #ffffff;
+        transition: border-color 0.2s;
+    }
+    .search-input:focus {
+        border-color: #3498db;
+    }
+    .search-btn {
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        border: none;
+        padding: 0 16px;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+    }
+
+    /* Mahsulotlar Setkasi (Grid) */
+    .products-grid {
+        display: grid;
+        grid-template-columns: repeat(2, 1fr);
+        gap: 12px;
+        margin-bottom: 30px;
+    }
+    
+    /* Mahsulot kartochkasi */
+    .product-card {
+        background-color: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #eef2f5;
+        display: flex;
+        flex-direction: column;
+        justify-content: space-between;
+    }
+    .product-link {
+        text-decoration: none;
+        color: inherit;
+    }
+    .product-img-box {
+        width: 100%;
+        padding-top: 100%;
+        position: relative;
+        background-color: #f8fafc;
+    }
+    .product-img {
+        position: absolute;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .product-details {
+        padding: 10px;
+    }
+    .product-title {
+        font-size: 13px;
+        font-weight: 500;
+        color: #2c3e50;
+        line-height: 1.4;
+        height: 38px;
+        overflow: hidden;
+        display: -webkit-box;
+        -webkit-line-clamp: 2;
+        -webkit-box-orient: vertical;
+        margin-bottom: 6px;
+    }
+    .product-price {
+        font-size: 15px;
+        font-weight: 700;
+        color: #111111;
+        margin-bottom: 4px;
+    }
+    
+    /* Savatga qo'shish tugmasi */
+    .btn-add-to-cart {
+        width: 100%;
+        background-color: #f4f6f9;
+        color: #2c3e50;
+        border: none;
+        padding: 8px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+        text-decoration: none;
+        display: block;
+    }
+    .btn-add-to-cart:active {
+        background-color: #e2e8f0;
+    }
+
+    /* Sotuvchining o'z mahsuloti uchun tugma uslubi */
+    .btn-my-product {
+        width: 100%;
+        background-color: #edf2f7;
+        color: #718096;
+        border: none;
+        padding: 8px;
+        border-radius: 8px;
+        font-size: 12px;
+        font-weight: 600;
+        text-align: center;
+        display: block;
+        cursor: default;
+        text-decoration: none;
+    }
+
+    .no-results {
+        text-align: center;
+        padding: 40px 20px;
+        color: #718096;
+    }
+</style>
+
+<!-- TEPADAGI QIDIRUV TIZIMI -->
+<div class="search-wrapper">
+    <form method="get" action="{% url 'home' %}" class="search-form" id="searchForm">
+        <input type="text" name="q" id="searchInput" value="{{ query }}" class="search-input" placeholder="Mahsulotlarni qidirish..." autocomplete="off">
+        <button type="submit" class="search-btn">Qidirish</button>
+    </form>
+</div>
+
+{% if query %}
+    <p style="font-size: 13px; color: #718096; margin-bottom: 12px;">
+        "<b>{{ query }}</b>" bo'yicha qidiruv natijalari:
+    </p>
+{% endif %}
+
+<!-- MAHSULOTLAR RO'YXATI -->
+{% if products %}
+    <div class="products-grid">
+        {% for product in products %}
+            <div class="product-card">
+                <a href="{% url 'product_detail' product.slug %}" class="product-link">
+                    <div class="product-img-box">
+                        {% if product.image %}
+                            <img src="{{ product.image }}" class="product-img" alt="{{ product.name }}">
+                        {% else %}
+                            <div style="font-size: 30px; background:#e2e8f0; display: flex; align-items: center; justify-content: center; height: 100%; position: absolute; top: 0; width: 100%;">📦</div>
+                        {% endif %}
+                    </div>
+                    
+                    <div class="product-details">
+                        <div class="product-title">{{ product.name }}</div>
+                        <div class="product-price">{{ product.price|floatformat:0 }} so'm</div>
+                    </div>
+                </a>
+                
+                <!-- SAVAT TUGMASI (AQLLI TEKSHIRUV BILAN) -->
+                <div style="padding: 0 10px 10px 10px;">
+                    <!-- Agar mahsulot egasi login qilgan foydalanuvchi bo'lsa -->
+                    {% if product.shop.owner == request.user %}
+                        <span class="btn-my-product">
+                            🏪 O'zingizniki
+                        </span>
+                    {% else %}
+                        <!-- Agar begona mahsulot bo'lsa, savatga qo'shish linki -->
+                        <a href="{% url 'add_cart' product.slug %}" class="btn-add-to-cart">
+                            🛒 Savatga
+                        </a>
+                    {% endif %}
+                </div>
+            </div>
+        {% endfor %}
+    </div>
+{% else %}
+    <div class="no-results">
+        <h5>Hech qanday mahsulot topilmadi</h5>
+    </div>
+{% endif %}
+
+<!-- Telefon orqaga tugmasini boshqarish skripti -->
+<script>
+    if (document.getElementById('searchInput').value !== '') {
+        if (!window.history.state || window.history.state.page !== 'search') {
+            window.history.pushState({ page: 'search' }, '');
+        }
+    }
+
+    window.addEventListener('popstate', function(event) {
+        const searchInput = document.getElementById('searchInput');
+        if (searchInput && searchInput.value !== '') {
+            window.location.href = "{% url 'home' %}";
+        }
+    });
+</script>
+
+<script>
+    // Narxlarni sahifada har 3 ta raqamdan keyin bo'shliq bilan chiroyli formatlash
+    document.addEventListener("DOMContentLoaded", function() {
+        const priceElements = document.querySelectorAll('.product-price');
+        priceElements.forEach(el => {
+            let priceText = el.innerText.replace(' so\'m', '').trim();
+            let formattedPrice = priceText.replace(/\B(?=(\d{3})+(?!\d))/g, ' ');
+            el.innerText = formattedPrice + " so'm";
+        });
+    });
+</script>
+{% endblock %}
+

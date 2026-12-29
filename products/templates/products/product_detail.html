@@ -1,0 +1,388 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ product.name }}{% endblock %}
+
+{% block content %}
+<style>
+    body {
+        margin: 0;
+        padding: 0;
+        background-color: #f6f6f9;
+    }
+    .product-detail-container {
+        max-width: 480px;
+        margin: 0 auto;
+        position: relative;
+        background-color: #ffffff;
+        min-height: 100vh;
+        padding-bottom: 90px;
+    }
+    
+    /* --- RASM BO'LIMI --- */
+    .image-viewer-box {
+        width: 100%;
+        height: 55vh;
+        position: relative;
+        background-color: #e2e8f0;
+    }
+    .viewer-img {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+        display: block;
+    }
+    .no-image-placeholder {
+        width: 100%;
+        height: 100%;
+        display: flex;
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
+        color: #718096;
+        font-weight: 600;
+        font-size: 16px;
+        gap: 10px;
+    }
+
+    .floating-back-btn {
+        position: absolute;
+        top: 16px;
+        left: 16px;
+        width: 40px;
+        height: 40px;
+        background-color: rgba(255, 255, 255, 0.85);
+        backdrop-filter: blur(4px);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: #1a202c;
+        text-decoration: none;
+        font-size: 16px;
+        font-weight: bold;
+        box-shadow: 0 2px 8px rgba(0,0,0,0.15);
+        z-index: 10;
+    }
+
+    /* --- INFO BO'LIMI --- */
+    .product-main-info {
+        padding: 20px 16px;
+    }
+    .info-title {
+        font-size: 20px;
+        font-weight: 700;
+        color: #1a202c;
+        line-height: 1.4;
+        margin-bottom: 10px;
+    }
+    
+    .price-stock-row {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        margin-bottom: 14px;
+    }
+    .info-price {
+        font-size: 24px;
+        font-weight: 800;
+        color: #111111;
+    }
+    .info-stock {
+        font-size: 12px;
+        font-weight: 600;
+        color: #718096;
+        background-color: #f7fafc;
+        padding: 4px 10px;
+        border-radius: 6px;
+        border: 1px solid #edf2f7;
+    }
+    .info-stock.out {
+        color: #e53e3e;
+        background-color: #fff5f5;
+        border-color: #fed7d7;
+    }
+
+    .rating-row {
+        display: flex;
+        align-items: center;
+        gap: 6px;
+        font-size: 13px;
+        color: #4a5568;
+        margin-bottom: 20px;
+    }
+    .rating-star { color: #ffb300; font-size: 15px; }
+    .rating-avg { font-weight: 700; color: #1a202c; }
+    .rating-count { color: #718096; }
+
+    .section-headline {
+        font-size: 14px;
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 8px;
+    }
+    .desc-text-wrapper {
+        font-size: 14px;
+        color: #4a5568;
+        line-height: 1.6;
+        margin-bottom: 20px;
+    }
+    .desc-content { display: inline; }
+    .desc-content.truncated {
+        display: -webkit-box;
+        -webkit-line-clamp: 3;
+        -webkit-box-orient: vertical;
+        overflow: hidden;
+    }
+    .btn-more {
+        color: #3498db;
+        font-weight: 600;
+        cursor: pointer;
+        display: inline-block;
+        margin-left: 4px;
+        border: none;
+        background: none;
+        padding: 0;
+        font-size: 14px;
+    }
+
+    .vendor-link-box {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 14px 16px;
+        background-color: #f8fafc;
+        border: 1px solid #edf2f7;
+        border-radius: 14px;
+        text-decoration: none;
+        color: #2c3e50;
+        font-size: 14px;
+        font-weight: 600;
+        margin-bottom: 10px;
+    }
+
+    /* --- SHARHLAR RO'YXATI --- */
+    .reviews-section {
+        border-top: 8px solid #f6f6f9;
+        padding: 20px 16px;
+    }
+    .review-item-card {
+        padding: 14px 0;
+        border-bottom: 1px solid #f1f4f8;
+    }
+    .review-item-card:last-of-type { border-bottom: none; }
+    .review-item-card.hidden-review { display: none; }
+    
+    .review-user-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        margin-bottom: 6px;
+    }
+    .review-username { font-size: 13px; font-weight: 600; color: #2d3748; }
+    .review-date { font-size: 11px; color: #a0aec0; }
+    
+    .review-stars { color: #ffb300; font-size: 13px; margin-bottom: 6px; letter-spacing: 1px; }
+    .star-muted { color: #e2e8f0; }
+    .review-comment { font-size: 13px; color: #4a5568; line-height: 1.5; word-break: break-word; }
+    
+    .btn-all-reviews {
+        display: block;
+        text-align: center;
+        width: 100%;
+        color: #3498db;
+        background-color: #f0f8ff;
+        border: none;
+        padding: 12px;
+        border-radius: 12px;
+        font-size: 14px;
+        font-weight: 600;
+        cursor: pointer;
+        margin-top: 10px;
+    }
+
+    /* --- PASTKI FIX BAR --- */
+    .bottom-fixed-bar {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translateX(-50%);
+        width: 100%;
+        max-width: 480px;
+        background-color: #ffffff;
+        border-top: 1px solid #e2e8f0;
+        padding: 12px 16px 18px 16px;
+        box-shadow: 0 -4px 12px rgba(0, 0, 0, 0.05);
+        z-index: 999;
+        display: flex;
+        gap: 10px;
+        box-sizing: border-box;
+    }
+    .btn-action-primary {
+        flex: 1;
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        border: none;
+        padding: 14px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        cursor: pointer;
+        text-align: center;
+        text-decoration: none;
+    }
+    .btn-action-disabled {
+        flex: 1;
+        background-color: #e2e8f0;
+        color: #94a3b8;
+        border: none;
+        padding: 14px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        text-align: center;
+        cursor: not-allowed;
+    }
+</style>
+
+<div class="product-detail-container">
+
+    <!-- RASM QISMI -->
+    <div class="image-viewer-box">
+        <a href="javascript:history.back()" class="floating-back-btn">❮</a>
+        
+        {% if product.image %}
+            <img src="{{ product.image }}" class="viewer-img" alt="{{ product.name }}">
+        {% else %}
+            <div class="no-image-placeholder">
+                <span style="font-size: 40px;">🖼️❌</span>
+                <span>Rasm mavjud emas</span>
+            </div>
+        {% endif %}
+    </div>
+
+    <!-- ASOSIY MA'LUMOTLAR -->
+    <div class="product-main-info">
+        <h2 class="info-title">{{ product.name }}</h2>
+        
+        <div class="price-stock-row">
+            <span class="info-price">{{ product.price|floatformat:0 }} so'm</span>
+            {% if product.stock > 0 %}
+                <span class="info-stock">Dona: {{ product.stock }}</span>
+            {% else %}
+                <span class="info-stock out">Sotuvda yo'q</span>
+            {% endif %}
+        </div>
+
+        <div class="rating-row">
+            <span class="rating-star">★</span>
+            <span class="rating-avg">{{ average|floatformat:1 }}</span>
+            <span class="rating-count">({{ reviews_count }} ta sharh)</span>
+        </div>
+
+        {% if product.description %}
+            <div class="section-headline">Mahsulot tavsifi</div>
+            <div class="desc-text-wrapper">
+                <span id="descContent" class="desc-content truncated">{{ product.description }}</span>
+                <button id="moreBtn" class="btn-more" style="display: none;" onclick="toggleDescView()">yana</button>
+            </div>
+        {% endif %}
+
+        <a href="{% url 'public_shop' product.shop.slug %}" class="vendor-link-box">
+            <span>🏪 Do'kon: {{ product.shop.name }}</span>
+            <span style="color: #a0aec0;">❯</span>
+        </a>
+    </div>
+
+    <!-- SHARHLAR BO'LIMI -->
+    <div class="reviews-section">
+        <div class="section-headline" style="margin-bottom: 12px;">
+            Mijozlar sharhlari ({{ reviews_count }})
+        </div>
+        
+        {% if reviews %}
+            {% for review in reviews %}
+                <div class="review-item-card {% if forloop.counter > 3 %}hidden-review{% endif %}">
+                    <div class="review-user-row">
+                        <span class="review-username">
+                            👤 {{ review.user.get_full_name|default:review.user.username|default:"Foydalanuvchi" }}
+                        </span>
+                        <span class="review-date">{{ review.created_at|date:"d.m.Y H:i" }}</span>
+                    </div>
+                    <div class="review-stars">
+                        {% for i in "12345" %}
+                            {% if forloop.counter <= review.rating %}★{% else %}<span class="star-muted">★</span>{% endif %}
+                        {% endfor %}
+                    </div>
+                    <p class="review-comment">{{ review.comment }}</p>
+                </div>
+            {% endfor %}
+            
+            {% if reviews_count > 3 %}
+                <button type="button" id="showAllReviewsBtn" class="btn-all-reviews" onclick="expandAllReviews()">
+                    Barcha sharhlarni ko'rish ({{ reviews_count }})
+                </button>
+            {% endif %}
+        {% else %}
+            <p style="font-size: 13px; color: #a0aec0; text-align: center; padding: 15px 0;">
+                Bu mahsulotga hali sharh yozilmagan.
+            </p>
+        {% endif %}
+    </div>
+
+    <!-- PASTKI FIXED BAR -->
+    <div class="bottom-fixed-bar">
+        {% if product.shop.owner == request.user %}
+            <a href="{% url 'edit_product' product.slug %}" class="btn-action-primary" style="background: #2c3e50;">
+                ✏️ Mahsulotni tahrirlash
+            </a>
+        {% elif product.stock > 0 and product.is_available %}
+            <a href="{% url 'add_cart' product.slug %}" class="btn-action-primary">
+                🛒 Savatga qo'shish
+            </a>
+        {% else %}
+            <button type="button" class="btn-action-disabled" disabled>
+                Sotuvda mavjud emas
+            </button>
+        {% endif %}
+    </div>
+
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const descContent = document.getElementById("descContent");
+        const moreBtn = document.getElementById("moreBtn");
+        if (descContent && moreBtn && descContent.scrollHeight > descContent.clientHeight) {
+            moreBtn.style.display = "inline-block";
+        }
+
+        const priceElement = document.querySelector('.info-price');
+        if (priceElement) {
+            let num = priceElement.innerText.replace(/[^0-9]/g, '');
+            if (num) {
+                priceElement.innerText = num.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+            }
+        }
+    });
+
+    function toggleDescView() {
+        const descContent = document.getElementById("descContent");
+        const moreBtn = document.getElementById("moreBtn");
+        if (descContent.classList.contains("truncated")) {
+            descContent.classList.remove("truncated");
+            moreBtn.innerText = "yopish";
+        } else {
+            descContent.classList.add("truncated");
+            moreBtn.innerText = "yana";
+        }
+    }
+
+    function expandAllReviews() {
+        document.querySelectorAll('.hidden-review').forEach(el => {
+            el.classList.remove('hidden-review');
+        });
+        document.getElementById('showAllReviewsBtn')?.remove();
+    }
+</script>
+{% endblock %}
+

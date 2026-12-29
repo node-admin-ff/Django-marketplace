@@ -1,0 +1,192 @@
+{% extends 'base.html' %}
+
+{% block title %}Faoll bo'lmagan  mahsulotlar{% endblock %}
+
+{% block content %}
+<!-- Sahifa uchun o'ta yengil maxsus uslublar -->
+<style>
+    .page-wrapper {
+        max-width: 480px;
+        margin: 0 auto;
+        padding: 0 8px;
+    }
+    
+    /* Yuqori qator: Orqaga tugmasi va Sarlavha */
+    .header-bar {
+        display: flex;
+        align-items: center;
+        gap: 16px;
+        margin-bottom: 20px;
+        padding: 10px 4px;
+    }
+    .back-btn {
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        width: 36px;
+        height: 36px;
+        background-color: #ffffff;
+        border: 1px solid #e2e8f0;
+        border-radius: 10px;
+        color: #2c3e50;
+        text-decoration: none;
+        font-size: 16px;
+        font-weight: bold;
+        box-shadow: 0 2px 4px rgba(0,0,0,0.02);
+    }
+    .back-btn:active {
+        background-color: #edf2f7;
+    }
+    .page-title {
+        font-size: 18px;
+        font-weight: 700;
+        color: #2c3e50;
+        margin: 0;
+    }
+
+    /* Mahsulotlar Ro'yxati */
+    .product-list {
+        display: flex;
+        flex-direction: column;
+        gap: 12px;
+        margin-bottom: 30px;
+    }
+    
+    /* Butun blokni qoplagan havola dizayni */
+    .product-card-link {
+        text-decoration: none;
+        color: inherit;
+        display: block;
+        background-color: #ffffff;
+        border-radius: 16px;
+        border: 1px solid #eef2f5;
+        padding: 12px;
+        box-shadow: 0 2px 6px rgba(0,0,0,0.01);
+        transition: background-color 0.1s ease;
+    }
+    .product-card-link:active {
+        background-color: #f8fafc;
+    }
+    
+    .product-flex-container {
+        display: flex;
+        gap: 12px;
+    }
+    
+    /* Rasm qutisi (Vaqtincha faolsizligini bildirish uchun biroz xiralashtirilgan) */
+    .product-img-holder {
+        width: 75px;
+        height: 75px;
+        border-radius: 10px;
+        background-color: #f7fafc;
+        border: 1px solid #edf2f7;
+        overflow: hidden;
+        flex-shrink: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        opacity: 0.6; /* Xiralashtirish effekti */
+    }
+    .product-img-src {
+        width: 100%;
+        height: 100%;
+        object-fit: cover;
+    }
+    .product-img-fallback {
+        font-size: 26px;
+    }
+
+    /* Mahsulot matnlari */
+    .product-meta-box {
+        display: flex;
+        flex-direction: column;
+        justify-content: center;
+        flex-grow: 1;
+    }
+    .product-name-txt {
+        font-size: 14px;
+        font-weight: 600;
+        color: #718096; /* Faolsiz matn rangi */
+        margin: 0 0 4px 0;
+        line-height: 1.4;
+    }
+    .product-price-txt {
+        font-size: 15px;
+        font-weight: 700;
+        color: #a0aec0;
+        margin: 0 0 4px 0;
+    }
+    .status-badge {
+        display: inline-block;
+        font-size: 10px;
+        font-weight: 700;
+        color: #e53e3e;
+        background-color: #fff5f5;
+        padding: 2px 6px;
+        border-radius: 4px;
+        align-self: flex-start;
+    }
+
+    /* Bo'sh holat xabari */
+    .empty-state {
+        text-align: center;
+        padding: 60px 20px;
+        color: #718096;
+    }
+    .empty-icon {
+        font-size: 46px;
+        margin-bottom: 12px;
+    }
+</style>
+
+<div class="page-wrapper">
+
+    <!-- YUQORI QATOR: ORQAGA QAYTISH VA SARLAVHA -->
+    <div class="header-bar">
+        <a href="{% url 'shop' %}" class="back-btn">❮</a>
+        <h3 class="page-title">Faoll bo'lmagan mahsulotlar</h3>
+    </div>
+
+    <!-- MAHSULOTLAR RO'YXATI -->
+    {% if inactive_products %}
+        <div class="product-list">
+            {% for product in inactive_products %}
+                
+                <!-- BUTUN MAHSULOT BLOKI HAVOLA ICHIDA -->
+                <a href="{% url 'edit_product' product.slug %}" class="product-card-link">
+                    <div class="product-flex-container">
+                        
+                        <!-- Mahsulot rasmi -->
+                        <div class="product-img-holder">
+                            {% if product.image %}
+                                <img src="{{ product.image }}" class="product-img-src" alt="{{ product.name }}">
+                            {% else %}
+                                <span class="product-img-fallback">📦</span>
+                            {% endif %}
+                        </div>
+                        
+                        <!-- Mahsulot ma'lumotlari -->
+                        <div class="product-meta-box">
+                            <div>
+                                <h4 class="product-name-txt">{{ product.name }}</h4>
+                                <p class="product-price-txt">{{ product.price|floatformat:0 }} so'm</p>
+                            </div>
+                            <span class="status-badge">Faol emas</span>
+                        </div>
+                        
+                    </div>
+                </a>
+                
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- MAHSULOTLAR YO'Q BO'LSA -->
+        <div class="empty-state">
+            <div class="empty-icon">✓</div>
+            <h5 style="font-size: 16px; font-weight: 600; color: #2c3e50;">Faoll bo'lmagan  mahsulotlar yo'q</h5>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+

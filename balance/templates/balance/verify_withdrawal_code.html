@@ -1,0 +1,154 @@
+{% extends 'base.html' %}
+
+{% block title %}Kodni tasdiqlash{% endblock %}
+
+{% block content %}
+<style>
+    body { background-color: #f6f6f9; margin: 0; padding: 0; }
+    .verify-page-container { max-width: 460px; margin: 0 auto; padding: 12px 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    
+    /* Yuqori navigatsiya header */
+    .verify-header { display: flex; align-items: center; gap: 16px; margin-bottom: 24px; padding: 4px; }
+    .back-btn-circle { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #2c3e50; text-decoration: none; font-size: 16px; font-weight: bold; }
+    .back-btn-circle:active { background-color: #edf2f7; }
+    .verify-header-title { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0; }
+
+    /* Asosiy karta */
+    .verify-card { background-color: #ffffff; border-radius: 20px; padding: 30px 20px; border: 1px solid #eef2f5; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02); text-align: center; }
+    
+    .verify-icon-box { font-size: 40px; margin-bottom: 16px; display: block; }
+    .verify-main-txt { font-size: 16px; font-weight: 700; color: #2c3e50; margin-bottom: 8px; }
+    .verify-sub-txt { font-size: 13px; color: #718096; line-height: 1.5; margin-bottom: 24px; padding: 0 10px; }
+    .user-email-highlight { color: #3498db; font-weight: 600; }
+
+    /* --- UZUM USLUBIDAGI ALOHIDA INPUT KATAKCHALARI --- */
+    .otp-inputs-row { display: flex; justify-content: center; gap: 8px; margin-bottom: 24px; }
+    .otp-single-box { width: 45px; height: 50px; border: 1px solid #e2e8f0; border-radius: 10px; background-color: #f8fafc; text-align: center; font-size: 20px; font-weight: 700; color: #111111; outline: none; transition: border-color 0.15s, background-color 0.15s; }
+    .otp-single-box:focus { border-color: #e74c3c; background-color: #ffffff; box-shadow: 0 0 0 3px rgba(231, 76, 60, 0.1); }
+
+    .btn-verify-submit { width: 100%; background: linear-gradient(135deg, #2c3e50, #e74c3c); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(231, 76, 60, 0.15); }
+    .btn-verify-submit:active { opacity: 0.95; }
+
+    /* Django forms xatolik matni */
+    .field-error-msg { color: #e53e3e; font-size: 13px; font-weight: 600; margin-top: 12px; display: block; }
+    .alert-error-box { background-color: #fff5f5; border: 1px solid #fed7d7; color: #c53030; padding: 12px 16px; border-radius: 12px; font-size: 13px; margin-bottom: 20px; list-style: none; text-align: left; }
+</style>
+
+<div class="verify-page-container">
+
+    <!-- NAVIGATION HEADER -->
+    <div class="verify-header">
+        <a href="{% url 'withdrawal' %}" class="back-btn-circle">❮</a>
+        <h3 class="verify-header-title">Kodni tasdiqlash</h3>
+    </div>
+
+    <div class="verify-card">
+        <!-- Global xatoliklar paneli -->
+        {% if form.non_field_errors or messages %}
+            <ul class="alert-error-box">
+                {% for error in form.non_field_errors %}
+                    <li>⚠️ {{ error }}</li>
+                {% endfor %}
+                {% for message in messages %}
+                    <li>⚠️ {{ message }}</li>
+                {% endfor %}
+            </ul>
+        {% endif %}
+
+        <span class="verify-icon-box">📩</span>
+        <h4 class="verify-main-txt">Tasdiqlash kodi yuborildi</h4>
+        <!-- Sessiyadan kelayotgan emailni ko'rsatamiz -->
+        <p class="verify-sub-txt">
+            Mablag‘ni yechib olish so‘rovini tasdiqlash uchun <span class="user-email-highlight">{{ email }}</span> elektron pochtangizga yuborilgan 6 xonali kodni kiriting.
+        </p>
+
+        <!-- Dynamic form onsubmit -->
+        <form method="post" onsubmit="return combineOtpCellsBeforeSubmit()">
+            {% csrf_token %}
+            
+            <!-- Yashirin haqiqiy input (Siz yozgan Formadagi name="code" shu yerga tushadi) -->
+            <input type="hidden" name="code" id="cleanFinalCodeBackend">
+
+            <!-- Uzum uslubidagi 6 ta alohida katakchalar -->
+            <div class="otp-inputs-row">
+                <input type="text" class="otp-single-box" maxlength="1" inputmode="numeric" required autocomplete="off">
+                <input type="text" class="otp-single-box" maxlength="1" inputmode="numeric" required autocomplete="off">
+                <input type="text" class="otp-single-box" maxlength="1" inputmode="numeric" required autocomplete="off">
+                <input type="text" class="otp-single-box" maxlength="1" inputmode="numeric" required autocomplete="off">
+                <input type="text" class="otp-single-box" maxlength="1" inputmode="numeric" required autocomplete="off">
+                <input type="text" class="otp-single-box" maxlength="1" inputmode="numeric" required autocomplete="off">
+            </div>
+
+            <!-- Formaning clean_code xatoligi shu yerda chiqadi -->
+            {% if form.code.errors %}
+                <span class="field-error-msg">⚠️ {{ form.code.errors.0 }}</span>
+            {% endif %}
+
+            <button type="submit" class="btn-verify-submit">Kodni tasdiqlash</button>
+        </form>
+    </div>
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        const inputs = document.querySelectorAll('.otp-single-box');
+        
+        // Birinchi katakchaga avtomatik fokus berish
+        if (inputs.length > 0) {
+            inputs[0].focus();
+        }
+
+        inputs.forEach((input, index) => {
+            // 1. Foydalanuvchi raqam kiritganda keyingisiga sakrash (Auto-focus next)
+            input.addEventListener('input', function(e) {
+                // Faqat raqam kiritilishini ta'minlash
+                this.value = this.value.replace(/\D/g, '');
+                
+                if (this.value.length === 1) {
+                    if (index < inputs.length - 1) {
+                        inputs[index + 1].focus();
+                    }
+                }
+            });
+
+            // 2. Foydalanuvchi Backspace (O'chirish) bosganda oldingisiga qaytish (Auto-focus previous)
+            input.addEventListener('keydown', function(e) {
+                if (e.key === 'Backspace') {
+                    if (this.value.length === 0) {
+                        if (index > 0) {
+                            inputs[index - 1].focus();
+                        }
+                    } else {
+                        this.value = ''; // Katakchani bo'shatish
+                    }
+                    e.preventDefault();
+                }
+            });
+
+            // Katakchalarga keshdan nusxa ko'chirib (paste) birdaniga tashlash imkoniyati (Masalan pochtadan kodni ko'chirganda)
+            input.addEventListener('paste', function(e) {
+                const pasteData = (e.clipboardData || window.clipboardData).getData('text').replace(/\D/g, '');
+                if (pasteData.length === inputs.length) {
+                    inputs.forEach((inp, idx) => {
+                        inp.value = pasteData[idx];
+                    });
+                    inputs[inputs.length - 1].focus();
+                    e.preventDefault();
+                }
+            });
+        });
+    });
+
+    // 3. Form yuborilayotganda 6 ta katakchani birlashtirib Backend'ga 1 ta toza so'z qilib berish
+    function combineOtpCellsBeforeSubmit() {
+        let combinedCode = "";
+        document.querySelectorAll('.otp-single-box').forEach(inp => {
+            combinedCode += inp.value;
+        });
+        
+        document.getElementById('cleanFinalCodeBackend').value = combinedCode;
+        return true;
+    }
+</script>
+{% endblock %}
+

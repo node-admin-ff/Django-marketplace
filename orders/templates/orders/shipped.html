@@ -1,0 +1,163 @@
+{% extends 'base.html' %}
+
+{% block title %}Yo'ldagi Buyurtmalar{% endblock %}
+
+{% block content %}
+<style>
+    body { background-color: #f6f6f9; margin: 0; padding: 0; }
+    .orders-container { max-width: 480px; margin: 0 auto; padding: 12px 8px 100px 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    
+    .orders-page-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 4px; }
+    .back-to-profile-btn { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #2c3e50; text-decoration: none; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.01); }
+    .back-to-profile-btn:active { background-color: #edf2f7; }
+    .page-main-title-txt { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0; }
+
+    .tabs-navigation-box { display: flex; background-color: #ffffff; padding: 6px; border-radius: 14px; border: 1px solid #eef2f5; margin-bottom: 20px; gap: 4px; box-shadow: 0 2px 8px rgba(0,0,0,0.01); }
+    .tab-nav-link { flex: 1; text-align: center; padding: 10px 4px; font-size: 13px; font-weight: 600; color: #718096; text-decoration: none; border-radius: 10px; transition: all 0.2s ease; }
+    .active-tab-style { background-color: #2c3e50; color: #ffffff; box-shadow: 0 4px 10px rgba(44, 62, 80, 0.15); }
+
+    .orders-section-title { font-size: 14px; font-weight: 700; color: #4a5568; margin: 18px 0 10px 4px; display: flex; align-items: center; gap: 6px; }
+    .badge-count { font-size: 11px; background-color: #edf2f7; color: #4a5568; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+
+    .order-selection-wrapper { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .custom-order-checkbox { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #cbd5e0; accent-color: #3498db; cursor: pointer; flex-shrink: 0; z-index: 10; }
+
+    .order-card-anchor-link { flex: 1; text-decoration: none !important; color: inherit !important; min-width: 0; display: block; }
+
+    .main-order-card { background-color: #ffffff; border-radius: 18px; border: 1px solid #eef2f5; padding: 16px; box-shadow: 0 4px 12px rgba(0,0,0,0.01); transition: transform 0.1s ease; }
+    .main-order-card:active { transform: scale(0.99); background-color: #fafafa; }
+    .order-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f8fafc; padding-bottom: 10px; margin-bottom: 12px; }
+    .order-id-txt { font-size: 14px; font-weight: 700; color: #2c3e50; }
+    .order-date-txt { font-size: 11px; color: #a0aec0; }
+    .order-total-price { font-size: 15px; font-weight: 800; color: #111111; }
+
+    .shop-order-item-box { display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; background-color: #f4f9fd; border-radius: 12px; border: 1px solid #e1f0fa; }
+    .shop-info-left { display: flex; align-items: center; gap: 10px; padding-left: 8px; }
+    .shop-icon-emoji { font-size: 18px; }
+    .shop-name-txt { font-size: 13px; font-weight: 600; color: #2c3e50; }
+    .shop-status-badge { font-size: 11px; font-weight: 700; color: #3498db; background-color: #e8f4fd; padding: 4px 10px; border-radius: 8px; margin-right: 8px; }
+
+    .bulk-actions-footer { position: fixed; bottom: 0; left: 50%; transform: translateX(-50%); width: 100%; max-width: 480px; background-color: #ffffff; padding: 16px; border-top: 1px solid #edf2f7; box-shadow: 0 -4px 16px rgba(0,0,0,0.05); display: flex; gap: 12px; border-radius: 20px 20px 0 0; z-index: 999; box-sizing: border-box; }
+    .btn-action-submit { flex: 1; padding: 14px; border-radius: 12px; font-size: 14px; font-weight: 700; border: none; cursor: pointer; display: flex; align-items: center; justify-content: center; gap: 6px; transition: opacity 0.15s; }
+    .btn-action-submit:active { opacity: 0.9; }
+    .btn-accept-color { background: linear-gradient(135deg, #2c3e50, #2ecc71); color: white; box-shadow: 0 4px 12px rgba(46, 204, 113, 0.2); }
+    .btn-cancel-color { background-color: #fff5f5; color: #e53e3e; border: 1px solid #fed7d7; }
+
+    .empty-orders-box { text-align: center; padding: 60px 20px; color: #cbd5e0; background-color: #ffffff; border-radius: 20px; border: 1px solid #eef2f5; }
+    .empty-icon { font-size: 44px; margin-bottom: 10px; opacity: 0.6; }
+    .empty-msg { font-size: 14px; font-weight: 500; color: #a0aec0; }
+</style>
+
+<div class="orders-container">
+
+    <div class="orders-page-header">
+        <a href="{% url 'profile' %}" class="back-to-profile-btn">❮</a>
+        <h3 class="page-main-title-txt">Mening buyurtmalarim</h3>
+    </div>
+
+    <div class="tabs-navigation-box">
+        <a href="{% url 'buyer_order' %}?tab=pending" class="tab-nav-link {% if current_tab == 'pending' %}active-tab-style{% endif %}">
+            📦 Kutilmoqda
+        </a>
+        <a href="{% url 'buyer_order' %}?tab=shipped" class="tab-nav-link {% if current_tab == 'shipped' %}active-tab-style{% endif %}">
+            🚚 Yo'lda
+        </a>
+        <a href="{% url 'buyer_order' %}?tab=completed" class="tab-nav-link {% if current_tab == 'completed' %}active-tab-style{% endif %}">
+            ✅ Topshirildi
+        </a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div style="background-color: #e8f4fd; border: 1px solid #bee3f8; color: #2b6cb0; padding: 12px; border-radius: 12px; font-size: 13px; margin-bottom: 14px;">
+                ℹ️ {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if not orders %}
+        <div class="empty-orders-box">
+            <div class="empty-icon">🚚</div>
+            <p class="empty-msg">Hozirda yo'ldagi buyurtmalaringiz mavjud emas.</p>
+        </div>
+    {% else %}
+        
+        <form method="post" id="bulkOrderForm">
+            {% csrf_token %}
+            <input type="hidden" name="action" id="formActionField" value="">
+
+            <h4 class="orders-section-title">
+                🚚 Yo'ldagi mahsulotlar <span class="badge-count">{{ orders.count }}</span>
+            </h4>
+
+            {% for shop_order in orders %}
+                <div class="order-selection-wrapper">
+                    <input type="checkbox" name="shop_order_ids" value="{{ shop_order.id }}" class="custom-order-checkbox" checked>
+                    
+                    <!-- TUZATILDI: Div karta havola bilan mukammal o'raldi -->
+                    <a href="{% url 'shop_order_detail' shop_order.id %}" class="order-card-anchor-link">
+                        <div class="main-order-card">
+                            <div class="order-card-header">
+                                <div>
+                                    <!-- TUZATILDI: ID tartib raqami forloop.counter qilindi -->
+                                    <span class="order-id-txt">Buyurtma #{{ forloop.counter }}</span>
+                                    <div class="order-date-txt">{{ shop_order.main_order.created_at|date:"d.m.Y H:i" }}</div>
+                                </div>
+                                <div class="order-total-price format-shipped-price-js">{{ shop_order.total_price|floatformat:0 }} so'm</div>
+                            </div>
+
+                            <div class="shop-order-item-box">
+                                <div class="shop-info-left">
+                                    <span class="shop-icon-emoji">🚚</span>
+                                    <span class="shop-name-txt">{{ shop_order.shop.name }}</span>
+                                </div>
+                                <span class="shop-status-badge">Yo'lda</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            {% endfor %}
+
+            <div class="bulk-actions-footer">
+                <button type="button" class="btn-action-submit btn-cancel-color" onclick="submitBulkAction('cancel')">
+                    ❌ Bekor qilish
+                </button>
+                <button type="button" class="btn-action-submit btn-accept-color" onclick="submitBulkAction('accept')">
+                    ✅ Qabul qildim
+                </button>
+            </div>
+        </form>
+
+    {% endif %}
+
+</div>
+
+<script>
+    function submitBulkAction(actionName) {
+        const checkboxes = document.querySelectorAll('input[name="shop_order_ids"]:checked');
+        if (checkboxes.length === 0) {
+            alert("Iltimos, kamida bitta buyurtmani tanlang!");
+            return;
+        }
+        
+        let confirmMsg = actionName === 'accept' 
+            ? "Tanlangan buyurtmalarni qabul qilishni va sotuvchiga pul o'tkazishni tasdiqlaysizmi?" 
+            : "Tanlangan buyurtmalarni bekor qilishni va pulni hisobingizga qaytarishni tasdiqlaysizmi?";
+            
+        if (confirm(confirmMsg)) {
+            document.getElementById('formActionField').value = actionName;
+            document.getElementById('bulkOrderForm').submit();
+        }
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.format-shipped-price-js').forEach(el => {
+            let num = el.innerText.replace(/[^0-9]/g, '');
+            if(num) {
+                el.innerText = num.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+            }
+        });
+    });
+</script>
+{% endblock %}
+

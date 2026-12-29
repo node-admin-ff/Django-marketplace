@@ -1,0 +1,206 @@
+{% extends 'base.html' %}
+
+{% block title %}Buyurtmani rasmiylashtirish{% endblock %}
+
+{% block content %}
+<style>
+    body { background-color: #f6f6f9; margin: 0; padding: 0; }
+    .checkout-wrapper { max-width: 480px; margin: 0 auto; padding: 12px 8px 40px 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    
+    /* Yuqori header navigatsiya paneli */
+    .checkout-header { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 4px; }
+    .back-btn-circle { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #2c3e50; text-decoration: none; font-size: 16px; font-weight: bold; }
+    .back-btn-circle:active { background-color: #edf2f7; }
+    .checkout-title { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0; }
+
+    /* Bloklar uchun oq karta */
+    .checkout-card { background-color: #ffffff; border-radius: 20px; padding: 20px 16px; border: 1px solid #eef2f5; box-shadow: 0 4px 12px rgba(0,0,0,0.01); margin-bottom: 14px; }
+    .section-title { font-size: 15px; font-weight: 700; color: #2c3e50; margin-bottom: 14px; border-bottom: 1px solid #f8fafc; padding-bottom: 8px; }
+
+    /* XARID TARKIBI (CHEK) RO'YXATI */
+    .checkout-item-row { display: flex; gap: 12px; align-items: center; padding: 10px 0; border-bottom: 1px solid #f8fafc; }
+    .checkout-item-row:last-child { border-bottom: none; }
+    .item-img-placeholder { width: 50px; height: 50px; background-color: #f8fafc; border: 1px solid #edf2f7; border-radius: 8px; overflow: hidden; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .item-meta-info { flex: 1; min-width: 0; }
+    .item-title-txt { font-size: 13px; font-weight: 500; color: #4a5568; margin: 0 0 2px 0; display: -webkit-box; -webkit-line-clamp: 1; -webkit-box-orient: vertical; overflow: hidden; }
+    .item-qty-price { font-size: 12px; color: #718096; }
+    .item-subtotal-txt { font-size: 14px; font-weight: 700; color: #111111; text-align: right; }
+
+    /* FORM INPUT LINIYALARI */
+    .form-group-block { margin-bottom: 16px; }
+    .form-group-block:last-child { margin-bottom: 0; }
+    .form-label-text { display: block; color: #4a5568; font-size: 12px; font-weight: 600; margin-bottom: 6px; }
+    .form-custom-input { width: 100%; padding: 12px 14px; border: 1px solid #e2e8f0; border-radius: 12px; font-size: 14px; outline: none; background-color: #f8fafc; transition: border-color 0.2s; font-family: inherit; box-sizing: border-box; }
+    .form-custom-input:focus { border-color: #3498db; background-color: #ffffff; }
+
+    /* Telefon raqami input bloki */
+    .phone-input-wrapper { display: flex; align-items: center; border: 1px solid #e2e8f0; border-radius: 12px; background-color: #f8fafc; overflow: hidden; }
+    .phone-input-wrapper:focus-within { border-color: #3498db; background-color: #ffffff; }
+    .phone-prefix { padding-left: 14px; font-size: 14px; font-weight: 600; color: #2c3e50; user-select: none; }
+    .phone-main-input { flex: 1; border: none !important; background-color: transparent !important; padding: 12px 14px 12px 4px !important; font-size: 14px; font-weight: 600; outline: none; font-family: inherit; }
+
+    /* Jami to'lov paneli */
+    .summary-row { display: flex; justify-content: space-between; font-size: 14px; color: #2c3e50; font-weight: 500; margin-top: 10px; }
+    .total-price-large { font-size: 18px; font-weight: 800; color: #48bb78; }
+
+    .btn-place-order-submit { width: 100%; background: linear-gradient(135deg, #2c3e50, #3498db); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 12px rgba(52, 152, 219, 0.15); margin-top: 15px; }
+    .btn-place-order-submit:active { opacity: 0.95; }
+
+    /* Xatolik xabarlari */
+    .field-error-msg { color: #e53e3e; font-size: 12px; font-weight: 500; margin-top: 5px; display: block; }
+    .alert-error-box { background-color: #fff5f5; border: 1px solid #fed7d7; color: #c53030; padding: 12px 16px; border-radius: 12px; font-size: 13px; margin-bottom: 16px; list-style: none; text-align: left; }
+</style>
+
+<div class="checkout-wrapper">
+
+    <!-- NAVIGATION HEADER -->
+    <div class="checkout-header">
+        <a href="{% url 'cart_detail' %}" class="back-btn-circle">❮</a>
+        <h3 class="checkout-title">Rasmiylashtirish</h3>
+    </div>
+
+    <!-- Global xatoliklar paneli -->
+    {% if form.non_field_errors or messages %}
+        <ul class="alert-error-box">
+            {% for error in form.non_field_errors %}
+                <li>⚠️ {{ error }}</li>
+            {% endfor %}
+            {% for message in messages %}
+                <li>⚠️ {{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <!-- 1. TANLANGAN TOVARLAR RO'YXATI (CHEK) -->
+    <div class="checkout-card">
+        <div class="section-title">Xarid tarkibi</div>
+        {% for item in selected_items %}
+            <div class="checkout-item-row">
+                <div class="item-img-placeholder">
+                    {% if item.product.image %}
+                        <img src="{{ item.product.image }}" style="width: 100%; height: 100%; object-fit: cover;" alt="{{ item.product.name }}">
+                    {% else %}
+                        <span style="font-size: 20px;">📦</span>
+                    {% endif %}
+                </div>
+                <div class="item-meta-info">
+                    <h5 class="item-title-txt">{{ item.product.name }}</h5>
+                    <span class="item-qty-price">{{ item.quantity }} dona × <span class="format-checkout-price-js">{{ item.product.price|floatformat:0 }}</span></span>
+                </div>
+                <div class="item-subtotal-txt format-checkout-price-js">{{ item.subtotal|floatformat:0 }} so'm</div>
+            </div>
+        {% endfor %}
+    </div>
+
+    <!-- 2. SHAXSIY VA YETKAZIB BERISH MA'LUMOTLARI -->
+    <div class="checkout-card">
+        <div class="section-title">Yetkazib berish ma'lumotlari</div>
+        
+        <form method="post" action="{% url 'place_order' %}" onsubmit="return preparePhoneBeforeSubmit()">
+            {% csrf_token %}
+            
+            <!-- Yashirin input: views.py dagi 'phone' (9 talik raqam) shu yerga ulanadi -->
+            <input type="hidden" name="phone" id="cleanPhoneBackend">
+
+            <!-- Ism -->
+            <div class="form-group-block">
+                <label class="form-label-text" for="id_first_name">Ism *</label>
+                <input type="text" id="id_first_name" name="first_name" class="form-custom-input" 
+                       value="{{ form.first_name.value|default:'' }}" required autocomplete="off">
+                {% if form.first_name.errors %}
+                    <span class="field-error-msg">⚠️ {{ form.first_name.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Familiya -->
+            <div class="form-group-block">
+                <label class="form-label-text" for="id_last_name">Familiya *</label>
+                <input type="text" id="id_last_name" name="last_name" class="form-custom-input" 
+                       value="{{ form.last_name.value|default:'' }}" required autocomplete="off">
+                {% if form.last_name.errors %}
+                    <span class="field-error-msg">⚠️ {{ form.last_name.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Telefon raqami -->
+            <div class="form-group-block">
+                <label class="form-label-text">Telefon raqami *</label>
+                <div class="phone-input-wrapper">
+                    <span class="phone-prefix">+998</span>
+                    <input type="text" id="visual_phone" class="phone-main-input" 
+                           placeholder="99 999 99 99" inputmode="numeric" oninput="formatPhoneDisplay(this)" maxlength="12" required>
+                </div>
+                {% if form.phone.errors %}
+                    <span class="field-error-msg">⚠️ {{ form.phone.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- Yetkazib berish manzili -->
+            <div class="form-group-block">
+                <label class="form-label-text" for="id_address">Yetkazib berish manzili *</label>
+                <input type="text" id="id_address" name="address" class="form-custom-input" 
+                       value="{{ form.address.value|default:'' }}" placeholder="Viloyat, shahar, ko'cha, uy raqami" required autocomplete="off">
+                {% if form.address.errors %}
+                    <span class="field-error-msg">⚠️ {{ form.address.errors.0 }}</span>
+                {% endif %}
+            </div>
+
+            <!-- 3. JAMI SUMMA VA TASDIQLASH -->
+            <div style="margin-top: 24px; border-top: 1px solid #f1f4f8; padding-top: 14px;">
+                <div class="summary-row">
+                    <span>Jami to'lov summasi:</span>
+                    <span class="total-price-large format-checkout-price-js">{{ total_price|floatformat:0 }} so'm</span>
+                </div>
+                <button type="submit" class="btn-place-order-submit">Buyurtmani tasdiqlash</button>
+            </div>
+
+        </form>
+    </div>
+
+</div>
+
+<script>
+    // Raqamlarni "99 999 99 99" ko'rinishida formatlash funksiyasi
+    function formatPhoneDisplay(input) {
+        let value = input.value.replace(/\D/g, ''); 
+        let formatted = '';
+        if (value.length > 0) {
+            formatted += value.substring(0, 2);
+            if (value.length > 2) {
+                formatted += ' ' + value.substring(2, 5);
+                if (value.length > 5) {
+                    formatted += ' ' + value.substring(5, 7);
+                    if (value.length > 7) {
+                        formatted += ' ' + value.substring(7, 9);
+                    }
+                }
+            }
+        }
+        input.value = formatted;
+    }
+
+    // Sahifa yuklanganda narxlarni va mavjud telefon raqamini formatlash
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.format-checkout-price-js').forEach(el => {
+            let num = el.innerText.replace(/[^0-9]/g, '');
+            if(num) el.innerText = num.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+        });
+
+        const visualInput = document.getElementById('visual_phone');
+        let initialPhone = "{{ form.phone.value|default:'' }}";
+        if (initialPhone) {
+            visualInput.value = initialPhone;
+            formatPhoneDisplay(visualInput);
+        }
+    });
+
+    // Form yuborilayotganda backend uchun toza 9 xonali raqam tayyorlash
+    function preparePhoneBeforeSubmit() {
+        const visualPhoneVal = document.getElementById('visual_phone').value;
+        const cleanNumber = visualPhoneVal.replace(/\s/g, '');
+        document.getElementById('cleanPhoneBackend').value = cleanNumber;
+        return true;
+    }
+</script>
+{% endblock %}
+

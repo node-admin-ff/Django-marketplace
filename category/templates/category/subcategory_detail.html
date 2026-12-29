@@ -1,0 +1,86 @@
+{% extends 'base.html' %}
+
+{% block title %}{{ category.name }}{% endblock %}
+
+{% block content %}
+<style>
+    body { background-color: #f6f6f9; }
+    .page-wrapper { max-width: 480px; margin: 0 auto; padding: 0 8px; }
+    
+    .header-bar { display: flex; align-items: center; gap: 16px; margin-bottom: 20px; padding: 10px 4px; }
+    .back-btn { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #2c3e50; text-decoration: none; font-size: 16px; font-weight: bold; box-shadow: 0 2px 4px rgba(0,0,0,0.02); }
+    .back-btn:active { background-color: #edf2f7; }
+    .page-title { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0; }
+
+    .products-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 12px; margin-bottom: 30px; }
+    .product-card { background-color: #ffffff; border-radius: 16px; overflow: hidden; border: 1px solid #eef2f5; display: flex; flex-direction: column; justify-content: space-between; }
+    .product-link { text-decoration: none; color: inherit; }
+    .product-img-box { width: 100%; padding-top: 100%; position: relative; background-color: #f8fafc; }
+    .product-img { position: absolute; top: 0; left: 0; width: 100%; height: 100%; object-fit: cover; }
+    .product-details { padding: 10px; }
+    .product-title { font-size: 13px; font-weight: 500; color: #2c3e50; line-height: 1.4; height: 38px; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; margin-bottom: 6px; }
+    .product-price { font-size: 15px; font-weight: 700; color: #111111; margin-bottom: 4px; }
+    
+    .btn-add-to-cart { width: 100%; background-color: #f4f6f9; color: #2c3e50; border: none; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 600; cursor: pointer; text-align: center; text-decoration: none; display: block; }
+    .btn-add-to-cart:active { background-color: #e2e8f0; }
+    .btn-my-product { width: 100%; background-color: #edf2f7; color: #718096; border: none; padding: 8px; border-radius: 8px; font-size: 12px; font-weight: 600; text-align: center; display: block; cursor: default; }
+
+    .status-msg { text-align: center; padding: 60px 20px; color: #718096; }
+    .status-msg-icon { font-size: 46px; margin-bottom: 15px; }
+</style>
+
+<div class="page-wrapper">
+    <!-- YUQORI QATOR -->
+    <div class="header-bar">
+        <!-- Biz yozgan popstate va JS mantiqiga ko'ra to'g'ri ortga qaytaradi -->
+        <a href="javascript:history.back()" class="back-btn">❮</a>
+        <h3 class="page-title">{{ category.name }}</h3>
+    </div>
+
+    <!-- MAHSULOTLAR RO'YXATI -->
+    {% if products %}
+        <div class="products-grid">
+            {% for product in products %}
+                <div class="product-card">
+                    <a href="{% url 'product_detail' product.slug %}" class="product-link">
+                        <div class="product-img-box">
+                            {% if product.image %}
+                                <img src="{{ product.image }}" class="product-img" alt="{{ product.name }}">
+                            {% else %}
+                                <div style="font-size: 30px; background:#e2e8f0; display: flex; align-items: center; justify-content: center; height: 100%; position: absolute; top: 0; width: 100%;">📦</div>
+                            {% endif %}
+                        </div>
+                        <div class="product-details">
+                            <div class="product-title">{{ product.name }}</div>
+                            <div class="product-price">{{ product.price|floatformat:0 }} so'm</div>
+                        </div>
+                    </a>
+                    
+                    <div style="padding: 0 10px 10px 10px;">
+                        {% if product.shop.owner == request.user %}
+                            <span class="btn-my-product">🏪 O'zingizniki</span>
+                        {% else %}
+                            <a href="{% url 'add_cart' product.slug %}" class="btn-add-to-cart">🛒 Savatga</a>
+                        {% endif %}
+                    </div>
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <div class="status-msg">
+            <div class="status-msg-icon">📦📭</div>
+            <h5>Bu bo'limda mahsulotlar yo'q</h5>
+        </div>
+    {% endif %}
+</div>
+
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.product-price').forEach(el => {
+            let priceText = el.innerText.replace(' so\'m', '').trim();
+            el.innerText = priceText.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+        });
+    });
+</script>
+{% endblock %}
+

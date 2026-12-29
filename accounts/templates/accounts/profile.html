@@ -1,0 +1,247 @@
+{% extends 'base.html' %}
+
+{% block title %}Profil{% endblock %}
+
+{% block content %}
+<!-- Tashqi kutubxonalarsiz, o'ta yengil va tezkor maxsus uslublar -->
+<style>
+    .profile-header {
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        padding: 30px 20px;
+        border-radius: 20px;
+        margin-bottom: 20px;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.05);
+        position: relative; /* Sozlamalar tugmasini burchakka qulflash uchun */
+    }
+    .profile-info {
+        display: flex;
+        align-items: center;
+        gap: 15px;
+    }
+    
+    /* Dumaloq avatar (Ism harfi, bo'lmasa F chiqadi) */
+    .avatar-circle {
+        width: 60px;
+        height: 60px;
+        background-color: rgba(255, 255, 255, 0.2);
+        border: 2px solid rgba(255, 255, 255, 0.6);
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        font-weight: bold;
+        text-transform: uppercase;
+        flex-shrink: 0;
+    }
+    .user-meta h4 {
+        margin: 0 0 4px 0;
+        font-size: 18px;
+        font-weight: 600;
+    }
+    .user-meta p {
+        margin: 0;
+        font-size: 13px;
+        color: rgba(255, 255, 255, 0.8);
+        word-break: break-all;
+    }
+
+    /* O'ng taraf burchakdagi Sozlamalar (⚙️) havolasi */
+    .settings-gear-btn {
+        position: absolute;
+        top: 16px;
+        right: 16px;
+        text-decoration: none;
+        font-size: 22px;
+        color: rgba(255, 255, 255, 0.7);
+        padding: 4px;
+        transition: color 0.15s ease;
+    }
+    .settings-gear-btn:active {
+        color: #ffffff;
+    }
+
+    /* Menyular ro'yxati */
+    .menu-box {
+        background-color: #ffffff;
+        border-radius: 16px;
+        overflow: hidden;
+        border: 1px solid #eef2f5;
+        box-shadow: 0 2px 8px rgba(0, 0, 0, 0.02);
+    }
+    .menu-item {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 16px;
+        text-decoration: none;
+        color: #2c3e50;
+        font-size: 15px;
+        font-weight: 500;
+        border-bottom: 1px solid #f1f4f8;
+        transition: background-color 0.1s ease;
+    }
+    .menu-item:last-child {
+        border-bottom: none;
+    }
+    .menu-item:active {
+        background-color: #f8fafc;
+    }
+    .menu-item-left {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+    }
+    .menu-icon {
+        font-size: 18px;
+    }
+    .arrow-right {
+        color: #a0aec0;
+        font-size: 12px;
+    }
+    .text-danger-custom {
+        color: #e53e3e !important;
+    }
+
+    /* Mehmonlar (Login qilmaganlar) uchun oyna */
+    .guest-card {
+        background-color: #ffffff;
+        border-radius: 24px;
+        padding: 40px 24px;
+        text-align: center;
+        border: 1px solid #eef2f5;
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.03);
+        margin-top: 20px;
+    }
+    .guest-icon {
+        width: 70px;
+        height: 70px;
+        background-color: #e8f4fd;
+        color: #3498db;
+        border-radius: 50%;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 28px;
+        margin: 0 auto 20px auto;
+    }
+    .guest-title {
+        color: #2c3e50;
+        font-size: 18px;
+        font-weight: 700;
+        line-height: 1.4;
+        margin-bottom: 10px;
+    }
+    .guest-text {
+        color: #718096;
+        font-size: 13px;
+        line-height: 1.5;
+        margin-bottom: 24px;
+    }
+    .login-btn {
+        display: block;
+        width: 100%;
+        background: linear-gradient(135deg, #2c3e50, #3498db);
+        color: white;
+        text-decoration: none;
+        padding: 12px;
+        border-radius: 12px;
+        font-size: 15px;
+        font-weight: 600;
+        box-shadow: 0 4px 10px rgba(52, 152, 219, 0.2);
+        text-align: center;
+    }
+</style>
+
+<div style="width: 100%;">
+
+    {% if user.is_authenticated %}
+        <!-- TIZIMGA KIRGAN FOYDALANUVCHI UCHUN -->
+        <div class="profile-header">
+            
+            <!-- O'ng yuqori burchakdagi dynamic tahrirlash havolasi -->
+            <a href="{% url 'edit_profile' %}" class="settings-gear-btn" title="Profilni tahrirlash">
+                ⚙️
+            </a>
+
+            <div class="profile-info">
+                <div class="avatar-circle">
+                    {% if user.first_name %}
+                        {{ user.first_name|first }}
+                    {% else %}
+                        F
+                    {% endif %}
+                </div>
+                <div class="user-meta">
+                    <h4>
+                        {{ user.first_name|default:"Foydalanuvchi" }}
+                        {% if user.last_name %} {{ user.last_name }}{% endif %}
+                    </h4>
+                    <p>{{ user.email }}</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- Qisqartirilgan Toza Menyu -->
+        <div class="menu-box">
+
+            <!-- TUZATILDI: SIZ AYTGANINGIZDEK, DO'KONNING TEPASIDA HAMYON BLOKI MUKAMMAL JOYLASHTIRILDI -->
+            <a href="{% url 'wallet' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">👛</span>
+                    <span>Hamyon</span>
+                </div>
+                <span class="arrow-right">❯</span>
+            </a>
+
+            <!-- Mening do'konim -->
+            <a href="{% url 'shop' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">🏪</span>
+                    <span>Mening do'konim</span>
+                </div>
+                <span class="arrow-right">❯</span>
+            </a>
+
+            <!-- Buyurtmalarim -->
+            <a href="{% url 'buyer_order' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">🛍️</span>
+                    <span>Buyurtmalarim</span>
+                </div>
+                <span class="arrow-right">❯</span>
+            </a>
+
+            <!-- Sharhlarim -->
+            <a href="{% url 'user_reviews' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">💬</span>
+                    <span>Sharhlarim</span>
+                </div>
+                <span class="arrow-right">❯</span>
+            </a>
+
+            <!-- Chiqish -->
+            <a href="{% url 'logout' %}" class="menu-item">
+                <div class="menu-item-left">
+                    <span class="menu-icon">🚪</span>
+                    <span style="font-weight: 600; color: #e53e3e;">Chiqish</span>
+                </div>
+                <span class="arrow-right text-danger-custom">❯</span>
+            </a>
+        </div>
+
+    {% else %}
+        <!-- TIZIMGA KIRMAGAN MEHMON UCHUN -->
+        <div class="guest-card">
+            <div class="guest-icon">🛒</div>
+            <h5 class="guest-title">Xaridlarni amalga oshirish uchun tizimga kiring</h5>
+            <p class="guest-text">Buyurtma berish, shaxsiy savatchangizni ko'rish va chegirmalardan foydalanish uchun profilingizga kiring.</p>
+            <a href="{% url 'request_otp' %}" class="login-btn">Tizimga kirish</a>
+        </div>
+    {% endif %}
+
+</div>
+{% endblock %}
+

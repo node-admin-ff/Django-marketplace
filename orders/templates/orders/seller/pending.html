@@ -1,0 +1,316 @@
+{% extends 'base.html' %}
+
+{% block title %}Yangi Buyurtmalar (Sotuvchi){% endblock %}
+
+{% block content %}
+<style>
+    .orders-container { max-width: 480px; margin: 0 auto; padding: 12px 4px 140px 4px; }
+    .orders-page-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 4px; }
+    .back-to-profile-btn { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #2c3e50; text-decoration: none; font-size: 16px; font-weight: bold; }
+    .page-main-title-txt { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0; }
+
+    .tabs-navigation-box { display: flex; background-color: #ffffff; padding: 6px; border-radius: 14px; border: 1px solid #eef2f5; margin-bottom: 20px; gap: 4px; }
+    .tab-nav-link { flex: 1; text-align: center; padding: 10px 4px; font-size: 13px; font-weight: 600; color: #718096; text-decoration: none; border-radius: 10px; }
+    .active-tab-style { background-color: #2c3e50; color: #ffffff; box-shadow: 0 4px 10px rgba(44, 62, 80, 0.15); }
+
+    .orders-section-header { display: flex; justify-content: space-between; align-items: center; margin: 18px 4px 10px 4px; }
+    .orders-section-title { font-size: 14px; font-weight: 700; color: #4a5568; display: flex; align-items: center; gap: 6px; margin: 0; }
+    .badge-count { font-size: 11px; background-color: #edf2f7; color: #4a5568; padding: 2px 8px; border-radius: 20px; font-weight: 600; }
+    .select-all-label { font-size: 12px; font-weight: 600; color: #2c3e50; display: flex; align-items: center; gap: 6px; cursor: pointer; }
+
+    .order-selection-wrapper { display: flex; align-items: center; gap: 10px; margin-bottom: 14px; }
+    .custom-order-checkbox { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #cbd5e0; accent-color: #7000ff; cursor: pointer; flex-shrink: 0; }
+
+    .order-card-anchor-link { flex: 1; text-decoration: none !important; color: inherit !important; min-width: 0; display: block; }
+    .main-order-card { background-color: #ffffff; border-radius: 18px; border: 1px solid #eef2f5; padding: 16px; }
+    .order-card-header { display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #f8fafc; padding-bottom: 10px; margin-bottom: 12px; }
+    .order-id-txt { font-size: 14px; font-weight: 700; color: #2c3e50; }
+    .order-date-txt { font-size: 11px; color: #a0aec0; }
+    .order-total-price { font-size: 15px; font-weight: 800; color: #111111; }
+
+    .shop-order-item-box { display: flex; align-items: center; justify-content: space-between; padding: 10px 4px; background-color: #f8fafc; border-radius: 12px; border: 1px solid #f1f4f8; }
+    .shop-info-left { display: flex; align-items: center; gap: 10px; padding-left: 8px; }
+    .shop-name-txt { font-size: 13px; font-weight: 600; color: #4a5568; }
+    .shop-status-badge { font-size: 11px; font-weight: 700; color: #f39c12; background-color: #fef9e7; padding: 4px 10px; border-radius: 8px; margin-right: 8px; }
+
+    /* 1. TANLANGANDA PASTKI QISMDAN SILLIQ CHIQADIGAN PANEL */
+    .bulk-actions-footer {
+    position: fixed;
+    bottom: 0; /* 60px o'rniga 0 qilindi */
+    left: 50%;
+    transform: translate(-50%, 120%); /* To'liq ekran tashqarisiga tushishi uchun */
+    width: 100%;
+    max-width: 480px;
+    background-color: #ffffff;
+    padding: 14px 16px 20px 16px;
+    border-top: 1px solid #edf2f7;
+    box-shadow: 0 -6px 20px rgba(0, 0, 0, 0.08);
+    border-radius: 20px 20px 0 0;
+    z-index: 998;
+    visibility: hidden; /* Tanlanmaganda umuman ko'rinmasligi uchun */
+    transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), visibility 0.28s;
+}
+
+.bulk-actions-footer.visible {
+    transform: translate(-50%, 0);
+    visibility: visible;
+}
+
+    .bulk-actions-footer.visib
+    .selected-info-bar {
+        font-size: 12px;
+        font-weight: 600;
+        color: #4a5568;
+        margin-bottom: 8px;
+        display: flex;
+        justify-content: space-between;
+    }
+    .footer-btns-row { display: flex; gap: 10px; }
+    .btn-action-submit { flex: 1; padding: 13px; border-radius: 12px; font-size: 13px; font-weight: 700; border: none; cursor: pointer; }
+    .btn-accept-color { background-color: #7000ff; color: white; }
+    .btn-cancel-color { background-color: #f2f4f7; color: #e53e3e; }
+
+    /* 2. UZUM MARKET USLUBIDAGI BOTTOM SHEET MODAL */
+    .uzum-backdrop {
+        position: fixed;
+        inset: 0;
+        background: rgba(17, 17, 17, 0.45);
+        backdrop-filter: blur(2px);
+        opacity: 0;
+        visibility: hidden;
+        transition: opacity 0.25s ease;
+        z-index: 10000;
+    }
+    .uzum-backdrop.open { opacity: 1; visibility: visible; }
+
+    .uzum-sheet {
+        position: fixed;
+        bottom: 0;
+        left: 50%;
+        transform: translate(-50%, 100%);
+        width: 100%;
+        max-width: 480px;
+        background: #ffffff;
+        border-radius: 24px 24px 0 0;
+        padding: 12px 20px 28px 20px;
+        box-shadow: 0 -10px 30px rgba(0, 0, 0, 0.15);
+        transition: transform 0.3s cubic-bezier(0.22, 1, 0.36, 1);
+        z-index: 10001;
+    }
+    .uzum-sheet.open { transform: translate(-50%, 0); }
+
+    .sheet-drag-handle {
+        width: 40px;
+        height: 4px;
+        background: #e2e8f0;
+        border-radius: 4px;
+        margin: 0 auto 16px auto;
+    }
+    .sheet-icon-circle {
+        width: 52px;
+        height: 52px;
+        border-radius: 16px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 24px;
+        margin-bottom: 14px;
+    }
+    .sheet-title { font-size: 18px; font-weight: 800; color: #1f1f1f; margin-bottom: 8px; }
+    .sheet-desc { font-size: 14px; color: #64748b; line-height: 1.45; margin-bottom: 22px; }
+    .sheet-actions { display: flex; flex-direction: column; gap: 10px; }
+    .sheet-btn-confirm { width: 100%; padding: 14px; border-radius: 14px; font-size: 15px; font-weight: 700; border: none; cursor: pointer; color: #ffffff; }
+    .sheet-btn-close { width: 100%; padding: 13px; border-radius: 14px; font-size: 14px; font-weight: 600; border: none; background: #f1f5f9; color: #475569; cursor: pointer; }
+
+    .empty-orders-box { text-align: center; padding: 60px 20px; background-color: #ffffff; border-radius: 20px; border: 1px solid #eef2f5; }
+    .empty-icon { font-size: 44px; margin-bottom: 10px; opacity: 0.6; }
+    .empty-msg { font-size: 14px; font-weight: 500; color: #a0aec0; }
+</style>
+
+<div class="orders-container">
+    <div class="orders-page-header">
+        <a href="{% url 'shop' %}" class="back-to-profile-btn">❮</a>
+        <h3 class="page-main-title-txt">Do'kon buyurtmalari</h3>
+    </div>
+
+    <div class="tabs-navigation-box">
+        <a href="{% url 'seller_order' %}?tab=pending" class="tab-nav-link {% if current_tab == 'pending' %}active-tab-style{% endif %}">📦 Yangi</a>
+        <a href="{% url 'seller_order' %}?tab=shipped" class="tab-nav-link {% if current_tab == 'shipped' %}active-tab-style{% endif %}">🚚 Yuborilgan</a>
+        <a href="{% url 'seller_order' %}?tab=completed" class="tab-nav-link {% if current_tab == 'completed' %}active-tab-style{% endif %}">✅ Yakunlangan</a>
+    </div>
+
+    {% if messages %}
+        {% for message in messages %}
+            <div style="padding: 12px; border-radius: 12px; font-size: 13px; margin-bottom: 14px;
+                {% if message.tags == 'error' %}background-color: #fff5f5; border: 1px solid #fed7d7; color: #c53030;
+                {% elif message.tags == 'warning' %}background-color: #fefcbf; border: 1px solid #faf089; color: #975a16;
+                {% else %}background-color: #f0fff4; border: 1px solid #c6f6d5; color: #276749;{% endif %}">
+                {{ message }}
+            </div>
+        {% endfor %}
+    {% endif %}
+
+    {% if not orders %}
+        <div class="empty-orders-box">
+            <div class="empty-icon">📦</div>
+            <p class="empty-msg">Yangi buyurtmalar hozircha mavjud emas.</p>
+        </div>
+    {% else %}
+        <form method="post" id="sellerPendingForm">
+            {% csrf_token %}
+            <input type="hidden" name="action" id="formActionField" value="">
+            <input type="hidden" name="tab" value="pending">
+
+            <div class="orders-section-header">
+                <h4 class="orders-section-title">
+                    🔔 Kutilayotganlar <span class="badge-count">{{ orders.count }}</span>
+                </h4>
+                <label class="select-all-label">
+                    <input type="checkbox" id="selectAllCheckbox" class="custom-order-checkbox" style="width:16px; height:16px;">
+                    Barchasi
+                </label>
+            </div>
+
+            {% for shop_order in orders %}
+                <div class="order-selection-wrapper">
+                    <!-- Bazaga haqiqiy ID ketadi -->
+                    <input type="checkbox" name="order_ids" value="{{ shop_order.id }}" class="custom-order-checkbox order-item-cb">
+
+                    <a href="{% url 'shop_order_detail' shop_order.id %}" class="order-card-anchor-link">
+                        <div class="main-order-card">
+                            <div class="order-card-header">
+                                <div>
+                                    <!-- Ekranda tartibli 1, 2, 3... ko'rinadi -->
+                                    <span class="order-id-txt">Buyurtma #{{ forloop.counter }}</span>
+                                    <div class="order-date-txt">{{ shop_order.main_order.created_at|date:"d.m.Y H:i" }}</div>
+                                </div>
+                                <div class="order-total-price format-price-js">{{ shop_order.total_price|floatformat:0 }} so'm</div>
+                            </div>
+
+                            <div class="shop-order-item-box">
+                                <div class="shop-info-left">
+                                    <span>👤</span>
+                                    <span class="shop-name-txt">{{ shop_order.main_order.user.get_full_name|default:shop_order.main_order.user.username }}</span>
+                                </div>
+                                <span class="shop-status-badge">Kutilmoqda</span>
+                            </div>
+                        </div>
+                    </a>
+                </div>
+            {% endfor %}
+
+            <!-- KAMIDA 1 TA TANLANGANDA CHIQADIGAN PASTKI PANEL -->
+            <div class="bulk-actions-footer" id="bulkFooterBar">
+                <div class="selected-info-bar">
+                    <span>Tanlandi: <strong id="selectedCountTxt">0</strong> ta buyurtma</span>
+                    <span style="color: #7000ff; cursor: pointer;" onclick="clearSelection()">Tozalash</span>
+                </div>
+                <div class="footer-btns-row">
+                    <button type="button" class="btn-action-submit btn-cancel-color" onclick="openUzumSheet('cancel')">
+                        Bekor qilish
+                    </button>
+                    <button type="button" class="btn-action-submit btn-accept-color" onclick="openUzumSheet('accept')">
+                        Yuborish
+                    </button>
+                </div>
+            </div>
+        </form>
+    {% endif %}
+</div>
+
+<!-- UZUM MARKET USLUBIDAGI TASDIQLASH OYNASI (BOTTOM SHEET) -->
+<div class="uzum-backdrop" id="uzumBackdrop" onclick="closeUzumSheet()"></div>
+<div class="uzum-sheet" id="uzumSheet">
+    <div class="sheet-drag-handle"></div>
+    <div class="sheet-icon-circle" id="sheetIcon">🚚</div>
+    <div class="sheet-title" id="sheetTitle">Buyurtmalarni yuborish</div>
+    <div class="sheet-desc" id="sheetDesc">Tanlangan buyurtmalar yuborilgan holatiga o'tkaziladi.</div>
+    <div class="sheet-actions">
+        <button type="button" class="sheet-btn-confirm" id="sheetConfirmBtn" onclick="confirmSheetSubmit()">Tasdiqlash</button>
+        <button type="button" class="sheet-btn-close" onclick="closeUzumSheet()">Ortga qaytish</button>
+    </div>
+</div>
+
+<script>
+    const itemCheckboxes = document.querySelectorAll('.order-item-cb');
+    const selectAllCb = document.getElementById('selectAllCheckbox');
+    const footerBar = document.getElementById('bulkFooterBar');
+    const selectedCountTxt = document.getElementById('selectedCountTxt');
+    let pendingAction = '';
+
+    function updateSelectionUI() {
+        const checkedCount = document.querySelectorAll('.order-item-cb:checked').length;
+        if (selectedCountTxt) selectedCountTxt.innerText = checkedCount;
+
+        if (checkedCount > 0) {
+            footerBar?.classList.add('visible');
+        } else {
+            footerBar?.classList.remove('visible');
+        }
+
+        if (selectAllCb) {
+            selectAllCb.checked = (checkedCount > 0 && checkedCount === itemCheckboxes.length);
+        }
+    }
+
+    itemCheckboxes.forEach(cb => cb.addEventListener('change', updateSelectionUI));
+
+    selectAllCb?.addEventListener('change', function() {
+        itemCheckboxes.forEach(cb => cb.checked = this.checked);
+        updateSelectionUI();
+    });
+
+    function clearSelection() {
+        itemCheckboxes.forEach(cb => cb.checked = false);
+        updateSelectionUI();
+    }
+
+    function openUzumSheet(action) {
+        const count = document.querySelectorAll('.order-item-cb:checked').length;
+        if (count === 0) return;
+
+        pendingAction = action;
+        const icon = document.getElementById('sheetIcon');
+        const title = document.getElementById('sheetTitle');
+        const desc = document.getElementById('sheetDesc');
+        const btn = document.getElementById('sheetConfirmBtn');
+
+        if (action === 'accept') {
+            icon.innerText = '🚚';
+            icon.style.backgroundColor = '#f3e8ff';
+            title.innerText = `${count} ta buyurtmani yuborasizmi?`;
+            desc.innerText = "Buyurtmalar «Yuborilgan» bo'limiga o'tadi va xaridorga bildirishnoma yuboriladi.";
+            btn.style.backgroundColor = '#7000ff';
+            btn.innerText = 'Ha, yuborish';
+        } else {
+            icon.innerText = '⚠️';
+            icon.style.backgroundColor = '#fee2e2';
+            title.innerText = `${count} ta buyurtmani bekor qilasizmi?`;
+            desc.innerText = "Mahsulotlar omborga qaytariladi va to'langan summa xaridor balansiga to'liq qaytariladi.";
+            btn.style.backgroundColor = '#e53e3e';
+            btn.innerText = 'Ha, bekor qilish';
+        }
+
+        document.getElementById('uzumBackdrop').classList.add('open');
+        document.getElementById('uzumSheet').classList.add('open');
+    }
+
+    function closeUzumSheet() {
+        document.getElementById('uzumBackdrop').classList.remove('open');
+        document.getElementById('uzumSheet').classList.remove('open');
+    }
+
+    function confirmSheetSubmit() {
+        document.getElementById('formActionField').value = pendingAction;
+        document.getElementById('sellerPendingForm').submit();
+    }
+
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.format-price-js').forEach(el => {
+            let num = el.innerText.replace(/[^0-9]/g, '');
+            if (num) el.innerText = num.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+        });
+    });
+</script>
+{% endblock %}
+

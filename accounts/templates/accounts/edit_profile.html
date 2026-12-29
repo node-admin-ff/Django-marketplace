@@ -1,0 +1,204 @@
+{% extends 'base.html' %}
+
+{% block title %}Profilni tahrirlash{% endblock %}
+
+{% block content %}
+<style>
+    .profile-form-container { 
+        max-width: 440px; 
+        margin: 20px auto; 
+        background-color: #ffffff; 
+        border-radius: 24px; 
+        padding: 24px 16px; 
+        border: 1px solid #eef2f5; 
+        box-shadow: 0 4px 12px rgba(0, 0, 0, 0.02); 
+    }
+    .form-header-title { color: #2c3e50; font-size: 18px; font-weight: 700; text-align: center; margin-bottom: 20px; }
+    .form-group-block { margin-bottom: 16px; }
+    .form-label-text { display: block; color: #4a5568; font-size: 13px; font-weight: 600; margin-bottom: 6px; }
+    
+    /* Standart form input uslubi */
+    .form-custom-input { 
+        width: 100%; 
+        padding: 12px 14px; 
+        border: 1px solid #e2e8f0; 
+        border-radius: 12px; 
+        font-size: 14px; 
+        outline: none; 
+        background-color: #f8fafc; 
+        transition: border-color 0.2s; 
+        font-family: inherit; 
+    }
+    .form-custom-input:focus { border-color: #3498db; background-color: #ffffff; }
+
+    /* Telefon raqam konteyneri */
+    .phone-input-wrapper {
+        display: flex;
+        align-items: center;
+        border: 1px solid #e2e8f0;
+        border-radius: 12px;
+        background-color: #f8fafc;
+        overflow: hidden;
+        transition: border-color 0.2s, background-color 0.2s;
+    }
+    .phone-input-wrapper:focus-within {
+        border-color: #3498db;
+        background-color: #ffffff;
+    }
+    .phone-prefix {
+        padding: 12px 0 12px 14px;
+        font-size: 14px;
+        font-weight: 600;
+        color: #2c3e50;
+        user-select: none;
+    }
+    .phone-main-input {
+        flex: 1;
+        border: none !important;
+        background-color: transparent !important;
+        padding: 12px 14px 12px 6px !important;
+        font-size: 14px;
+        font-weight: 600;
+        color: #111111;
+        outline: none;
+        font-family: inherit;
+    }
+
+    /* Amallar tugmalari */
+    .btn-profile-save { width: 100%; background: linear-gradient(135deg, #2c3e50, #3498db); color: white; border: none; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; cursor: pointer; box-shadow: 0 4px 10px rgba(52, 152, 219, 0.15); margin-top: 10px; margin-bottom: 12px; }
+    .btn-profile-cancel { display: block; text-align: center; width: 100%; color: #718096; background-color: #f7fafc; border: 1px solid #e2e8f0; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; text-decoration: none; }
+    
+    /* Django Forms uchun maxsus qizil xatolik xabari */
+    .field-error-text {
+        color: #e53e3e;
+        font-size: 12px;
+        font-weight: 500;
+        margin-top: 5px;
+        display: block;
+        padding-left: 4px;
+    }
+    .alert-box-error { background-color: #fff5f5; border: 1px solid #fed7d7; color: #c53030; padding: 12px 16px; border-radius: 12px; font-size: 13px; margin-bottom: 16px; list-style: none; }
+</style>
+
+<div class="profile-form-container">
+    <h2 class="form-header-title">Ma'lumotlarni tahrirlash</h2>
+
+    <!-- Umumiy yoki global xatoliklarni chiqarish -->
+    {% if form.non_field_errors or messages %}
+        <ul class="alert-box-error">
+            {% for error in form.non_field_errors %}
+                <li>⚠️ {{ error }}</li>
+            {% endfor %}
+            {% for message in messages %}
+                <li>⚠️ {{ message }}</li>
+            {% endfor %}
+        </ul>
+    {% endif %}
+
+    <form method="post" onsubmit="return preparePhoneNumberForBackend()">
+        {% csrf_token %}
+        
+        <!-- Orqa fonda views.py ga toza 9 talik raqamni yuboradigan yashirin maydon -->
+        <input type="hidden" name="phone_number" id="cleanPhoneBackend">
+
+        <!-- Ism (First Name) -->
+        <div class="form-group-block">
+            <label class="form-label-text" for="id_first_name">Ism</label>
+            <!-- form.first_name.value orqali xato paytida ham yozilgan matn saqlanib qoladi -->
+            <input type="text" id="id_first_name" name="first_name" class="form-custom-input" 
+                   value="{{ form.first_name.value|default:'' }}" autocomplete="off" placeholder="Ismingiz">
+            {% if form.first_name.errors %}
+                <span class="field-error-text">⚠️ {{ form.first_name.errors.0 }}</span>
+            {% endif %}
+        </div>
+
+        <!-- Familiya (Last Name) -->
+        <div class="form-group-block">
+            <label class="form-label-text" for="id_last_name">Familiya</label>
+            <input type="text" id="id_last_name" name="last_name" class="form-custom-input" 
+                   value="{{ form.last_name.value|default:'' }}" autocomplete="off" placeholder="Familiyangiz">
+            {% if form.last_name.errors %}
+                <span class="field-error-text">⚠️ {{ form.last_name.errors.0 }}</span>
+            {% endif %}
+        </div>
+
+        <!-- Tug'ilgan sana (Birth Date) -->
+        <div class="form-group-block">
+            <label class="form-label-text" for="id_birth_date">Tug'ilgan sana</label>
+            <!-- DateField qiymatini shablonga to'g'ri kiritish formatiga keltiramiz -->
+            <input type="date" id="id_birth_date" name="birth_date" class="form-custom-input" 
+                   value="{% if form.birth_date.value %}{{ form.birth_date.value|date:'Y-m-d' }}{% endif %}">
+            {% if form.birth_date.errors %}
+                <span class="field-error-text">⚠️ Sana noto'g'ri kiritildi (Yil-Oy-Kun).</span>
+            {% endif %}
+        </div>
+
+        <!-- Telefon raqami (Uzum Market ko'rinishi) -->
+        <div class="form-group-block">
+            <label class="form-label-text">Telefon raqami</label>
+            <div class="phone-input-wrapper">
+                <span class="phone-prefix">+998</span>
+                <input type="text" id="visual_phone" class="phone-main-input" 
+                       placeholder="99 999 99 99" inputmode="numeric" oninput="formatPhoneDisplay(this)" maxlength="12">
+            </div>
+            <!-- clean_phone_number dan qaytgan xatolik aynan shu maydon ostida chiqadi -->
+            {% if form.phone_number.errors %}
+                <span class="field-error-text">⚠️ {{ form.phone_number.errors.0 }}</span>
+            {% endif %}
+        </div>
+        
+        <button type="submit" class="btn-profile-save">Saqlash</button>
+        <a href="{% url 'profile' %}" class="btn-profile-cancel">Bekor qilish</a>
+    </form>
+</div>
+
+<script>
+    // Raqamlarni yozish jarayonida "99 999 99 99" ko'rinishida avtomatik formatlash
+    稳定 = { format: function(input) {
+        let value = input.value.replace(/\D/g, ''); 
+        let formatted = '';
+        
+        if (value.length > 0) {
+            formatted += value.substring(0, 2);
+            if (value.length > 2) {
+                formatted += ' ' + value.substring(2, 5);
+                if (value.length > 5) {
+                    formatted += ' ' + value.substring(5, 7);
+                    if (value.length > 7) {
+                        formatted += ' ' + value.substring(7, 9);
+                    }
+                }
+            }
+        }
+        input.value = formatted;
+    }};
+
+    function formatPhoneDisplay(input) {
+        稳定.format(input);
+    }
+
+    // Sahifa birinchi marta yuklanganda bazadagi yoki xato kiritilgan raqamni to'g'ri joylashtirish
+    document.addEventListener("DOMContentLoaded", function() {
+        const visualInput = document.getElementById('visual_phone');
+        let dbPhone = "{{ form.phone_number.value|default:'' }}";
+        
+        if (dbPhone && dbPhone.startsWith('+998')) {
+            visualInput.value = dbPhone.substring(4);
+            稳定.format(visualInput);
+        } else if (dbPhone) {
+            visualInput.value = dbPhone;
+            稳定.format(visualInput);
+        }
+    });
+
+    // Form yuborilayotganda bo'shliqlarni o'chirib views.py ga faqat toza 9 ta raqam berish
+    function preparePhoneNumberForBackend() {
+        const visualPhoneVal = document.getElementById('visual_phone').value;
+        const cleanNumber = visualPhoneVal.replace(/\s/g, ''); 
+        
+        document.getElementById('cleanPhoneBackend').value = cleanNumber;
+        return true;
+    }
+</script>
+{% endblock %}
+

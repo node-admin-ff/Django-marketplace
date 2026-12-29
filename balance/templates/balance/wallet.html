@@ -1,0 +1,134 @@
+{% extends 'base.html' %}
+
+{% block title %}Hamyonim{% endblock %}
+
+{% block content %}
+<!-- Hamyon va tranzaksiyalar uchun maxsus yengil mobil uslublar -->
+<style>
+    body { background-color: #f6f6f9; margin: 0; padding: 0; }
+    .wallet-page-wrapper { max-width: 480px; margin: 0 auto; padding: 12px 8px 30px 8px; font-family: -apple-system, BlinkMacSystemFont, sans-serif; }
+    
+    /* Orqaga tugmasi va sarlavha */
+    .wallet-header { display: flex; align-items: center; gap: 16px; margin-bottom: 16px; padding: 4px; }
+    .back-btn-box { display: flex; align-items: center; justify-content: center; width: 36px; height: 36px; background-color: #ffffff; border: 1px solid #e2e8f0; border-radius: 10px; color: #2c3e50; text-decoration: none; font-size: 16px; font-weight: bold; }
+    .back-btn-box:active { background-color: #edf2f7; }
+    .header-title-txt { font-size: 18px; font-weight: 700; color: #2c3e50; margin: 0; }
+
+    /* --- BALANS KARTASI (TEPADA) --- */
+    .balance-main-card { background-color: #ffffff; border-radius: 20px; border: 1px solid #eef2f5; padding: 24px 20px; text-align: center; box-shadow: 0 4px 12px rgba(0,0,0,0.01); margin-bottom: 16px; }
+    .balance-label-txt { font-size: 13px; color: #718096; font-weight: 500; margin-bottom: 6px; display: block; }
+    /* Siz aytganingizdek: Balans o'qishga qulay va qalin yashil rangda */
+    .balance-amount-display { font-size: 28px; font-weight: 800; color: #2ecc71; margin-bottom: 20px; }
+
+    /* Yonma-yon joylashgan ikkita moliya amallari tugmalari */
+    .wallet-action-row { display: flex; gap: 10px; }
+    .btn-wallet-action { flex: 1; padding: 12px; border-radius: 12px; font-size: 14px; font-weight: 600; text-align: center; text-decoration: none; transition: background-color 0.1s; }
+    .btn-deposit { background-color: #e8f8f5; color: #2ecc71; border: 1px solid #d1f2eb; }
+    .btn-deposit:active { background-color: #d1f2eb; }
+    .btn-withdraw { background-color: #fef9e7; color: #f39c12; border: 1px solid #fdebd0; }
+    .btn-withdraw:active { background-color: #fdebd0; }
+
+    /* --- AMALIYOTLAR TARIXI --- */
+    .history-section-title { font-size: 15px; font-weight: 700; color: #2c3e50; margin: 20px 0 10px 4px; }
+    .transactions-list-box { display: flex; flex-direction: column; gap: 10px; }
+    
+    /* Har bitta tranzaksiya qatori */
+    .transaction-card-row { background-color: #ffffff; border-radius: 14px; border: 1px solid #eef2f5; padding: 14px; display: flex; justify-content: space-between; align-items: center; }
+    .tx-left-meta { display: flex; flex-direction: column; gap: 4px; }
+    .tx-type-title { font-size: 14px; font-weight: 600; color: #2c3e50; }
+    .tx-date-txt { font-size: 11px; color: #a0aec0; }
+    
+    /* Siz aytgan dynamic miqdor ranglari */
+    .tx-amount-badge { font-size: 15px; font-weight: 700; }
+    .tx-color-green { color: #2ecc71; } /* + Kirim pullari uchun yashil */
+    .tx-color-red { color: #e74c3c; }   /* - Chiqim pullari uchun qizil */
+
+    /* Tarix bo'sh bo'lgandagi xira kulrang oyna */
+    .empty-history-box { text-align: center; padding: 50px 20px; color: #cbd5e0; }
+    .empty-tx-icon { font-size: 40px; margin-bottom: 8px; filter: grayscale(1); opacity: 0.5; }
+    .empty-tx-msg { font-size: 13px; font-weight: 500; color: #a0aec0; }
+</style>
+
+<div class="wallet-page-wrapper">
+
+    <!-- NAVIGATSIYA HEADER -->
+    <div class="wallet-header">
+        <a href="{% url 'profile' %}" class="back-btn-box">❮</a>
+        <h3 class="header-title-txt">Mening hamyonim</h3>
+    </div>
+
+    <!-- TEPADAGI ASOSIY BALANS BLOKI -->
+    <div class="balance-main-card">
+        <span class="balance-label-txt">Joriy hisobingiz</span>
+        <!-- modeldagi amount maydonidan qiymat keladi, JS formatlaydi -->
+        <h2 class="balance-amount-display format-wallet-price-js">{{ balance.amount|floatformat:0 }} so'm</h2>
+        
+        <!-- Harakatlar tugmalari -->
+        <div class="wallet-action-row">
+            <a href="{% url 'depozit' %}" class="btn-wallet-action btn-deposit">➕ To'ldirish</a>
+            <a href="{% url 'withdrawal' %}" class="btn-wallet-action btn-withdraw">💸 Yechib olish</a>
+        </div>
+    </div>
+
+    <!-- AMALIYOTLAR TARIXI BO'LIMI -->
+    <h4 class="history-section-title">Amaliyotlar tarixi</h4>
+
+    {% if transactions %}
+        <div class="transactions-list-box">
+            {% for tx in transactions %}
+                <div class="transaction-card-row">
+                    
+                    <!-- Chap taraf: Turi va Yaratilgan vaqti -->
+                    <div class="tx-left-meta">
+                        <span class="tx-type-title">
+                            <!-- Modelchoices dagi type qiymatiga qarab toza o'zbekcha nomlash -->
+                            {% if tx.type == 'depozit' %}💰 Hisob to'ldirildi
+                            {% elif tx.type == 'withdrawal' %}💸 Pul chiqarildi
+                            {% elif tx.type == 'buy' %}🛍️ Mahsulot xarid qilindi
+                            {% elif tx.type == 'sell' %}📈 Mahsulot sotildi
+                            {% elif tx.type == 'refund' %}🔄 Pul qaytarildi
+                            {% else %}{{ tx.get_type_display }}{% endif %}
+                        </span>
+                        <!-- Tranzaksiya vaqti (Kun.Oy.Yil Soat:Daqiqa formatida) -->
+                        <span class="tx-date-txt">{{ tx.created_at|date:"d.m.Y H:i" }}</span>
+                    </div>
+                    
+                    <!-- O'ng taraf: Dynamic rangdagi Tranzaksiya summasi -->
+                    <div class="tx-amount-badge 
+                        {% if tx.type == 'depozit' or tx.type == 'sell' or tx.type == 'refund' %}tx-color-green{% else %}tx-color-red{% endif %}">
+                        
+                        <!-- Kirim bo'lsa boshiga +, chiqim bo'lsa - qo'yiladi -->
+                        {% if tx.type == 'depozit' or tx.type == 'sell' or tx.type == 'refund' %}+{% else %}−{% endif %}<span class="format-wallet-price-js">{{ tx.amount|floatformat:0 }} so'm</span>
+                    </div>
+
+                </div>
+            {% endfor %}
+        </div>
+    {% else %}
+        <!-- SIZ AYTGANINGIZDEK: Tarix bo'sh bo'lsa xira va kulrang yozuv chiqadi -->
+        <div class="empty-history-box">
+            <div class="empty-tx-icon">🧾</div>
+            <p class="empty-tx-msg">Amaliyotlar tarixi hozircha mavjud emas.</p>
+        </div>
+    {% endif %}
+
+</div>
+
+<!-- Hisob summalarini 3 xonadan bo'shliq bilan silliq formatlash skripti -->
+<script>
+    document.addEventListener("DOMContentLoaded", function() {
+        document.querySelectorAll('.format-wallet-price-js').forEach(el => {
+            let num = el.innerText.replace(/[^0-9]/g, '');
+            if(num) {
+                // Agar ota text tarkibida minus bo'lsa saqlab qolamiz
+                let hasMinus = el.innerText.includes('−');
+                let hasPlus = el.innerText.includes('+');
+                let prefix = hasMinus ? '−' : (hasPlus ? '+' : '');
+                
+                el.innerText = prefix + num.replace(/\B(?=(\d{3})+(?!\d))/g, ' ') + " so'm";
+            }
+        });
+    });
+</script>
+{% endblock %}
+
